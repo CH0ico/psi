@@ -14,7 +14,6 @@ import StatCard from '@/components/StatCard';
 import StatusBadge from '@/components/StatusBadge';
 import { CardSkeleton, TableSkeleton } from '@/components/LoadingSkeleton';
 import Empty from '@/components/Empty';
-import { cn } from '@/lib/utils';
 import type { TaskSummary } from '@/types';
 
 export default function Home() {

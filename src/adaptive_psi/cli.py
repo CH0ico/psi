@@ -28,7 +28,15 @@ app = typer.Typer(
     )
 )
 
-VALID_OPERATIONS = ["intersect", "union", "union-count", "match"]
+OPERATION_ALIASES = {
+    "intersect": "intersect",
+    "intersection": "intersect",
+    "union": "union",
+    "union-count": "union-count",
+    "match": "match",
+    "matching": "match",
+}
+VALID_OPERATIONS = list(OPERATION_ALIASES)
 
 
 @app.command()
@@ -100,6 +108,7 @@ def run(
     operation: str = typer.Option(
         "intersect",
         "--op",
+        "--operation",
         help="Operation: intersect/union/union-count/match (default: intersect)",
     ),
     config: Optional[Path] = typer.Option(None, "--config", "-c"),
@@ -116,7 +125,8 @@ def run(
     - union-count: Only compute |A ∪ B| via inclusion-exclusion (zero extra comm)
     - match: Membership testing (extreme asymmetric PSI, auto-routes to APSI)
     """
-    if operation not in VALID_OPERATIONS:
+    operation = OPERATION_ALIASES.get(operation, operation)
+    if operation not in {"intersect", "union", "union-count", "match"}:
         print(f"[red]invalid operation '{operation}'; choose from {VALID_OPERATIONS}[/red]")
         raise typer.Exit(2)
 

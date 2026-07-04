@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Download,
   RefreshCw,
-  Circle,
   CheckCircle2,
   XCircle,
   Clock,
@@ -20,16 +19,17 @@ import StatusBadge from '@/components/StatusBadge';
 import { TimelineSkeleton } from '@/components/LoadingSkeleton';
 import Empty from '@/components/Empty';
 import { cn } from '@/lib/utils';
-import type { TaskStage, TaskStatus, FilePreview } from '@/types';
+import type { TaskStage, FilePreview } from '@/types';
 
 const STAGE_LABELS: Record<string, string> = {
-  normalize: '数据规范化',
+  normalize_left: '左方数据规范化',
+  normalize_right: '右方数据规范化',
   plan: '协议选型',
-  execute: '任务执行',
+  run: '任务执行',
   report: '报告生成',
 };
 
-const STAGE_ORDER = ['normalize', 'plan', 'execute', 'report'];
+const STAGE_ORDER = ['normalize_left', 'normalize_right', 'plan', 'run', 'report'];
 
 const OPERATION_LABELS: Record<string, string> = {
   intersect: 'Intersect (求交)',
@@ -82,7 +82,7 @@ export default function TaskDetail() {
     return () => clearInterval(interval);
   }, [currentTask, loadTask]);
 
-  const loadLog = async () => {
+  const loadLog = useCallback(async () => {
     if (!id) return;
     setLogLoading(true);
     try {
@@ -93,11 +93,11 @@ export default function TaskDetail() {
     } finally {
       setLogLoading(false);
     }
-  };
+  }, [id, fetchTaskLog]);
 
   useEffect(() => {
     if (id) loadLog();
-  }, [id]);
+  }, [id, loadLog]);
 
   const handlePreview = async (filename: string) => {
     if (!id) return;
@@ -164,14 +164,14 @@ export default function TaskDetail() {
     );
   }
 
-  const { taskId, status, engine, duration, leftSize, rightSize, intersectionSize, timing } = currentTask;
-  const operation = (currentTask as unknown as Record<string, unknown>).operation as string | undefined;
+  const { taskId, status, engine, duration, leftSize, rightSize, intersectionSize, unionSize, matchSize, timing, recommendationReason } = currentTask;
+  const operation = currentTask.operation;
   const stages: TaskStage[] = currentTask.stages || [];
 
-  const getStageStatus = (stageName: string): TaskStatus => {
+  const getStageStatus = (stageName: string): TaskStage['status'] => {
     const found = stages.find((s) => s.name === stageName);
     if (!found) return 'pending';
-    return found.status as TaskStatus;
+    return found.status;
   };
 
   const getStageDuration = (stageName: string): number | undefined => {
@@ -207,6 +207,9 @@ export default function TaskDetail() {
               {engine && (
                 <span className="text-sm text-slate-500 font-mono">{engine}</span>
               )}
+              {recommendationReason && (
+                <span className="text-sm text-slate-500">{recommendationReason}</span>
+              )}
               {duration != null && (
                 <span className="flex items-center gap-1 text-sm text-slate-500">
                   <Clock className="h-3.5 w-3.5" />
@@ -235,7 +238,7 @@ export default function TaskDetail() {
 
         {/* Data sizes */}
         {(leftSize != null || rightSize != null) && (
-          <div className="grid grid-cols-3 gap-4 mt-6 pt-4 border-t border-slate-800">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6 pt-4 border-t border-slate-800">
             <div>
               <p className="text-xs text-slate-500">左方数据</p>
               <p className="text-sm font-mono text-slate-300">{leftSize ?? '--'} 条</p>
@@ -248,6 +251,18 @@ export default function TaskDetail() {
               <p className="text-xs text-slate-500">交集大小</p>
               <p className="text-sm font-mono text-emerald-400">
                 {intersectionSize != null ? `${intersectionSize} 条` : '--'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">并集大小</p>
+              <p className="text-sm font-mono text-sky-400">
+                {unionSize != null ? `${unionSize} 条` : '--'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500">匹配数量</p>
+              <p className="text-sm font-mono text-amber-400">
+                {matchSize != null ? `${matchSize} 条` : '--'}
               </p>
             </div>
           </div>
@@ -344,7 +359,7 @@ export default function TaskDetail() {
                     <div
                       className={cn(
                         'absolute -left-[1.625rem] top-1 w-3 h-3 rounded-full border-2 flex items-center justify-center',
-                        stageStatus === 'completed'
+                        stageStatus === 'completed' || stageStatus === 'done'
                           ? 'border-emerald-400 bg-emerald-400/20'
                           : stageStatus === 'running'
                             ? 'border-sky-400 bg-sky-400/20'
@@ -353,7 +368,7 @@ export default function TaskDetail() {
                               : 'border-slate-700 bg-slate-900',
                       )}
                     >
-                      {stageStatus === 'completed' && (
+                      {(stageStatus === 'completed' || stageStatus === 'done') && (
                         <CheckCircle2 className="h-2 w-2 text-emerald-400" />
                       )}
                       {stageStatus === 'failed' && (
@@ -368,7 +383,7 @@ export default function TaskDetail() {
                       <span
                         className={cn(
                           'text-sm font-medium',
-                          stageStatus === 'completed'
+                          stageStatus === 'completed' || stageStatus === 'done'
                             ? 'text-slate-200'
                             : stageStatus === 'running'
                               ? 'text-sky-400'

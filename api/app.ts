@@ -58,7 +58,7 @@ if (process.env.NODE_ENV === 'production') {
  */
 app.use(
   '/api/health',
-  (req: Request, res: Response, next: NextFunction): void => {
+  (_req: Request, res: Response): void => {
     res.status(200).json({
       success: true,
       message: 'ok',
@@ -69,7 +69,8 @@ app.use(
 /**
  * error handler middleware
  */
-app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((_error: Error, _req: Request, res: Response, _next: NextFunction) => {
+  void _next
   res.status(500).json({
     success: false,
     error: 'Server internal error',

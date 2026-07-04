@@ -72,6 +72,14 @@ def write_markdown_report(path: str | Path, plan: ProtocolPlan, result: RunResul
             lines.append(f"  - {c}")
     if result:
         net_delta = result.metadata.get("net_io_counters_delta", {})
+        operation = result.metadata.get("operation", "intersection")
+        result_size = result.metadata.get(
+            "result_size",
+            result.metadata.get(
+                "intersection_size",
+                result.metadata.get("union_size"),
+            ),
+        )
         lines += [
             "",
             "## Runtime Result",
@@ -85,6 +93,8 @@ def write_markdown_report(path: str | Path, plan: ProtocolPlan, result: RunResul
             f"- Communication source: `{net_delta.get('source', result.metadata.get('communication_source'))}`",
             f"- Communication note: `{net_delta.get('scope', '')}`",
             f"- Output: `{result.output_path}`",
+            f"- Operation: `{operation}`",
+            f"- Result size: `{result_size}`",
             f"- Intersection size: `{result.metadata.get('intersection_size')}`",
             "",
             "### Command",

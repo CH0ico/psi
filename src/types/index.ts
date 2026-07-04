@@ -8,7 +8,7 @@ export type TaskStatus =
 
 export interface TaskStage {
   name: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: 'pending' | 'running' | 'done' | 'completed' | 'failed';
   duration?: number;
   log?: string;
 }
@@ -36,8 +36,14 @@ export interface TaskSummary {
   createdAt: string;
   completedAt?: string;
   engine?: string;
+  operation?: 'intersect' | 'intersection' | 'union' | 'union-count' | 'match' | 'matching';
+  recommendedEngine?: string;
+  recommendationReason?: string;
   leftSize?: number;
   rightSize?: number;
+  intersectionSize?: number;
+  unionSize?: number;
+  matchSize?: number;
   duration?: number;
   role?: string;
 }
@@ -54,6 +60,8 @@ export interface TaskDetail extends TaskSummary {
   stages: TaskStage[];
   outputFiles: TaskOutputFile[];
   intersectionSize?: number;
+  unionSize?: number;
+  matchSize?: number;
   timing?: TimingDetail;
 }
 
@@ -62,7 +70,7 @@ export interface CreateTaskRequest {
   rightFile: string;
   keyColumns: string[];
   labelColumn?: string;
-  operation?: 'intersect' | 'union' | 'union-count' | 'match';
+  operation?: 'intersect' | 'intersection' | 'union' | 'union-count' | 'match' | 'matching';
   engine?: 'auto' | 'volepsi' | 'apsi' | 'local' | 'balanced-volepsi' | 'unbalanced-apsi' | 'ecdh' | 'kkrt' | 'rr22';
   peerCount?: number;
   role?: 'sender' | 'receiver';
@@ -75,6 +83,22 @@ export interface CreateTaskRequest {
 export interface CreateTaskResponse {
   taskId: string;
   status: string;
+}
+
+export interface ProtocolRecommendation {
+  engine: string;
+  mode: string;
+  score: number;
+  reason: string;
+  caveats: string[];
+}
+
+export interface RecommendationResponse {
+  leftCount: number;
+  rightCount: number;
+  operation: CreateTaskRequest['operation'];
+  recommended?: ProtocolRecommendation;
+  recommendations: ProtocolRecommendation[];
 }
 
 export interface AppConfig {

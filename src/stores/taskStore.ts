@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { TaskSummary, TaskDetail, CreateTaskRequest, CreateTaskResponse, FilePreview } from '@/types';
+import type { TaskSummary, TaskDetail, CreateTaskRequest, CreateTaskResponse, FilePreview, RecommendationResponse } from '@/types';
 
 interface TaskStore {
   tasks: TaskSummary[];
@@ -13,6 +13,7 @@ interface TaskStore {
   createTask: (data: CreateTaskRequest) => Promise<CreateTaskResponse>;
   fetchTaskLog: (taskId: string) => Promise<string>;
   fetchFilePreview: (taskId: string, filename: string) => Promise<FilePreview>;
+  recommendProtocol: (data: Pick<CreateTaskRequest, 'leftFile' | 'rightFile' | 'operation'>) => Promise<RecommendationResponse>;
   deleteTask: (taskId: string) => Promise<void>;
   deleteAllTasks: () => Promise<void>;
   setCurrentTask: (task: TaskDetail | null) => void;
@@ -79,6 +80,20 @@ export const useTaskStore = create<TaskStore>((set) => ({
     }
     const data = await res.json();
     return data.data as FilePreview;
+  },
+
+  recommendProtocol: async (data) => {
+    const res = await fetch('/api/tasks/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `HTTP ${res.status}`);
+    }
+    const result = await res.json();
+    return result.data as RecommendationResponse;
   },
 
   deleteTask: async (taskId: string) => {

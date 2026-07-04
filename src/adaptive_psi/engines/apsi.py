@@ -18,6 +18,20 @@ class APSIEngine(BaseEngine):
 
     name = "apsi"
 
+    @staticmethod
+    def _project_root() -> Path:
+        return Path(__file__).resolve().parents[3]
+
+    @classmethod
+    def _resolve_params_path(cls, configured: str) -> Path:
+        params_path = Path(configured).expanduser()
+        if params_path.is_absolute():
+            return params_path
+        cwd_candidate = Path.cwd() / params_path
+        if cwd_candidate.exists():
+            return cwd_candidate
+        return cls._project_root() / params_path
+
     def _sender_binary(self) -> str:
         binary = self.config.apsi.sender_binary.resolve_path()
         if binary is None:
@@ -49,12 +63,12 @@ class APSIEngine(BaseEngine):
         peer_input_path: Path | None = None,
         operation: str = "intersect",
     ) -> RunResult:
-        params_path = Path(self.config.apsi.params_file)
-        if not params_path.is_absolute():
-            # Resolve relative to current working dir; packaged sample config uses repo-relative path.
-            params_path = Path.cwd() / params_path
+        params_path = self._resolve_params_path(self.config.apsi.params_file)
         if not params_path.exists():
             raise EngineError(f"APSI params file not found: {params_path}")
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.unlink(missing_ok=True)
 
         if role in {"sender", "server", "party_a"}:
             binary = self._sender_binary()

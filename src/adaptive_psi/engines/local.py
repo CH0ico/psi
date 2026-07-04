@@ -32,6 +32,10 @@ class LocalInsecureEngine(BaseEngine):
         peer_input_path: Path | None = None,
         operation: str = "intersect",
     ) -> RunResult:
+        operation = {
+            "intersection": "intersect",
+            "matching": "match",
+        }.get(operation, operation)
         if not self.config.allow_insecure_local:
             raise EngineError("local engine is disabled; set allow_insecure_local: true or pass --allow-insecure-local")
         if peer_input_path is None:

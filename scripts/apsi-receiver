@@ -13,6 +13,7 @@ fi
 exec docker run --rm --platform linux/amd64 \
   --network host \
   -v "$BINARY:/apsi_receiver:ro" \
+  -v "$ROOT:$ROOT" \
   -v "$(pwd):$(pwd)" \
   -v /tmp:/tmp \
   -w "$(pwd)" \

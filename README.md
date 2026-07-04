@@ -20,7 +20,7 @@
 | 依赖 | 版本要求 | 用途 |
 |------|----------|------|
 | Node.js | ≥ 18 | 前端 + API 服务 |
-| Python | ≥ 3.11 | PSI 核心运行时 |
+| Python | ≥ 3.10，推荐 3.11/3.12 | PSI 核心运行时 |
 | Docker | ≥ 20.10 | VOLE-PSI / APSI / SecretFlow 引擎容器 |
 
 ### 安装依赖
@@ -32,8 +32,17 @@ brew install node python@3.11 docker
 # Ubuntu / Debian
 sudo apt install nodejs python3.11 python3.11-venv docker.io
 
-# 安装 Python 依赖
-pip3.11 install -r requirements.txt
+# 安装 Python 依赖（venv 方式）
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+pip install -e ".[dev]"
+
+# 或者使用 Conda
+conda create -n adaptive-psi python=3.11 -y
+conda activate adaptive-psi
+python -m pip install -U pip
+pip install -e ".[dev]"
 ```
 
 ## 快速开始
@@ -43,10 +52,19 @@ pip3.11 install -r requirements.txt
 git clone <repo-url> adaptive-psi && cd adaptive-psi
 
 # 2. 安装 Node 依赖
-npm install
+npm ci
 
-# 3. 安装 Python 依赖
-pip3.11 install -r requirements.txt
+# 3. 安装 Python 依赖（venv）
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+pip install -e ".[dev]"
+
+# 也可以使用 Conda
+# conda create -n adaptive-psi python=3.11 -y
+# conda activate adaptive-psi
+# python -m pip install -U pip
+# pip install -e ".[dev]"
 
 # 4. 拉取 SecretFlow Docker 镜像（ECDH / KKRT / RR22）
 bash scripts/build_secretflow_psi_docker.sh
@@ -62,6 +80,290 @@ npm run dev
 ```
 
 启动后访问 `http://localhost:5173` 即可使用 Web 界面。
+
+## Web 平台部署
+
+本项目的 Web 平台由两部分组成：
+
+- React 前端：`npm run build` 后输出到 `dist/`
+- Express API：`api/server.ts`，在 `NODE_ENV=production` 时会同时托管 `dist/` 静态页面和 `/api/*` 接口
+
+因此生产部署时不需要单独启动 Vite，只需要启动 API 服务即可。
+
+### 1. 获取代码
+
+```bash
+git clone https://github.com/Lst4r-max/adaptation-psi.git
+cd adaptation-psi
+git checkout web
+```
+
+如果网络需要代理，先执行：
+
+```bash
+export HTTP_PROXY=http://172.25.194.226:7897
+export HTTPS_PROXY=http://172.25.194.226:7897
+```
+
+### 2. 安装系统依赖
+
+Ubuntu / Debian / WSL2 推荐命令：
+
+```bash
+sudo apt update
+sudo apt install -y git curl build-essential python3 python3-venv python3-pip nodejs npm docker.io
+sudo usermod -aG docker "$USER"
+newgrp docker
+docker run --rm hello-world
+```
+
+如果系统自带 Node.js 版本低于 18，建议使用 NodeSource 安装 Node.js 22：
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node -v
+npm -v
+```
+
+### 3. 安装项目依赖
+
+任选一种 Python 环境方式即可。Web 后端执行 Python 时优先读取 `PYTHON` 环境变量；如果没有设置，会自动尝试 `.venv/bin/python`，最后使用当前 `PATH` 中的 `python`。因此队友使用 Conda 环境也可以。
+
+venv 方式：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+pip install -e ".[dev]"
+```
+
+Conda 方式：
+
+```bash
+conda create -n adaptive-psi python=3.11 -y
+conda activate adaptive-psi
+python -m pip install -U pip
+pip install -e ".[dev]"
+```
+
+Node 运行环境：
+
+```bash
+# Node 运行环境
+npm ci
+```
+
+### 4. 构建外部 PSI 引擎
+
+只使用 Local 引擎时可以跳过本步骤。要启用 APSI、VOLE-PSI、ECDH、KKRT、RR22，执行：
+
+```bash
+# SecretFlow PSI：提供 ECDH / KKRT / RR22
+bash scripts/build_secretflow_psi_docker.sh
+
+# VOLE-PSI：平衡集合规模推荐使用
+bash scripts/build_volepsi_docker.sh
+
+# APSI：非平衡集合规模推荐使用
+bash scripts/build_apsi_docker.sh
+```
+
+APSI 的 Web 后端会按 query 规模自动选择参数：
+
+| query 数量 | 参数文件 |
+|------------|----------|
+| `<= 2048` | `configs/apsi_params/query_2048.json` |
+| `2049 - 4096` | `configs/apsi_params/query_4096.json` |
+| `4097 - 5535` | `third_party/APSI/parameters/1M-5535.json` |
+| `5536 - 11041` | `third_party/APSI/parameters/1M-11041.json` |
+
+超过 `11041` 的 APSI query 建议改用 VOLE-PSI / KKRT，或补充更大的 APSI 官方参数文件。
+
+### 5. 构建 Web 前端
+
+```bash
+npm run build
+```
+
+构建完成后会生成 `dist/` 目录。生产模式下 Express 会自动托管这个目录。
+
+### 6. 启动生产服务
+
+前台启动：
+
+```bash
+NODE_ENV=production \
+PORT=3000 \
+PYTHON="$PWD/.venv/bin/python" \
+PYTHONPATH="$PWD/src" \
+./node_modules/.bin/tsx api/server.ts
+```
+
+如果使用 Conda，先激活环境并把 `PYTHON` 指向 Conda Python：
+
+```bash
+conda activate adaptive-psi
+NODE_ENV=production \
+PORT=3000 \
+PYTHON="$(which python)" \
+PYTHONPATH="$PWD/src" \
+./node_modules/.bin/tsx api/server.ts
+```
+
+访问地址：
+
+```text
+http://服务器IP:3000
+```
+
+健康检查：
+
+```bash
+curl http://127.0.0.1:3000/api/health
+```
+
+期望返回：
+
+```json
+{"success":true,"message":"ok"}
+```
+
+### 7. 使用 systemd 后台部署
+
+假设项目部署在 `/opt/adaptive-psi-platform`：
+
+```bash
+sudo mkdir -p /opt
+sudo cp -a "$PWD" /opt/adaptive-psi-platform
+cd /opt/adaptive-psi-platform
+sudo chown -R "$USER":"$USER" /opt/adaptive-psi-platform
+```
+
+创建 systemd 服务：
+
+```bash
+sudo tee /etc/systemd/system/adaptive-psi-web.service >/dev/null <<'EOF'
+[Unit]
+Description=Adaptive PSI Web Platform
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/adaptive-psi-platform
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=PYTHON=/opt/adaptive-psi-platform/.venv/bin/python
+Environment=PYTHONPATH=/opt/adaptive-psi-platform/src
+ExecStart=/opt/adaptive-psi-platform/node_modules/.bin/tsx api/server.ts
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+如果部署时使用 Conda，把上面的 `Environment=PYTHON=...` 改成 Conda 环境中的 Python 绝对路径，例如：
+
+```ini
+Environment=PYTHON=/home/USER/miniconda3/envs/adaptive-psi/bin/python
+```
+
+启动并设置开机自启：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now adaptive-psi-web
+sudo systemctl status adaptive-psi-web
+```
+
+查看日志：
+
+```bash
+journalctl -u adaptive-psi-web -f
+```
+
+### 8. 使用 Nginx 反向代理
+
+如果希望通过 `80` 端口访问平台：
+
+```bash
+sudo apt install -y nginx
+sudo tee /etc/nginx/sites-available/adaptive-psi.conf >/dev/null <<'EOF'
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 200m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+
+sudo ln -sf /etc/nginx/sites-available/adaptive-psi.conf /etc/nginx/sites-enabled/adaptive-psi.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+之后访问：
+
+```text
+http://服务器IP/
+```
+
+### 9. 开发模式运行
+
+开发模式需要分别启动 API 和 Vite 前端。
+
+默认端口：
+
+```bash
+npm run server:dev
+npm run client:dev -- --host 0.0.0.0
+```
+
+访问：
+
+```text
+http://服务器IP:5173
+```
+
+如果 `3001` 被占用，可以让 API 使用 `3002`，并让 Vite 代理到 `3002`：
+
+```bash
+PORT=3002 npm run server:dev
+VITE_API_TARGET=http://localhost:3002 npm run client:dev -- --host 0.0.0.0
+```
+
+### 10. 常用排错命令
+
+```bash
+# 检查端口占用
+ss -lntp | grep -E '3000|3001|3002|5173'
+
+# 检查 Docker 是否可用
+docker ps
+
+# 检查 Python CLI 是否可用
+source .venv/bin/activate
+adaptive-psi --help
+
+# 检查 Web API
+curl http://127.0.0.1:3000/api/health
+
+# 查看任务输出
+ls -lah runs/tasks
+```
 
 ## 引擎构建
 

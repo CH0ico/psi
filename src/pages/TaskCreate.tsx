@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import { cn } from '@/lib/utils';
-import type { CreateTaskRequest } from '@/types';
+import type { CreateTaskRequest, RecommendationResponse } from '@/types';
 
 const STEPS = [
   { id: 1, label: '数据输入', icon: Database },
@@ -59,8 +59,11 @@ const operationAccentStyles: Record<string, string> = {
 export default function TaskCreate() {
   const navigate = useNavigate();
   const createTask = useTaskStore((s) => s.createTask);
+  const recommendProtocol = useTaskStore((s) => s.recommendProtocol);
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [recommendLoading, setRecommendLoading] = useState(false);
+  const [recommendation, setRecommendation] = useState<RecommendationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Step 1: Data input
@@ -149,6 +152,38 @@ export default function TaskCreate() {
       setError((err as Error).message);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const applyRecommendedEngine = (engineName: string) => {
+    const engineMap: Record<string, string> = {
+      volepsi: 'balanced-volepsi',
+      apsi: 'unbalanced-apsi',
+      ecdh: 'ecdh',
+      kkrt: 'kkrt',
+      rr22: 'rr22',
+      local: 'local',
+    };
+    setEngine(engineMap[engineName] || engineName);
+  };
+
+  const handleRecommend = async () => {
+    setRecommendLoading(true);
+    setError(null);
+    try {
+      const result = await recommendProtocol({
+        leftFile,
+        rightFile,
+        operation: operation as CreateTaskRequest['operation'],
+      });
+      setRecommendation(result);
+      if (result.recommended?.engine) {
+        applyRecommendedEngine(result.recommended.engine);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setRecommendLoading(false);
     }
   };
 
@@ -338,6 +373,40 @@ export default function TaskCreate() {
             );
           })}
         </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-slate-300">智能推荐</p>
+            <p className="text-xs text-slate-500 mt-1">
+              根据左右文件规模、非对称比例和操作类型推荐协议。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRecommend}
+            disabled={recommendLoading || !leftFile || !rightFile}
+            className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {recommendLoading ? '推荐中...' : '智能推荐'}
+          </button>
+        </div>
+        {recommendation?.recommended && (
+          <div className="mt-4 rounded-lg bg-slate-950 border border-slate-800 p-3">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-mono text-emerald-400">
+                {recommendation.recommended.engine}
+              </span>
+              <span className="text-xs text-slate-500">
+                score {recommendation.recommended.score} · {recommendation.leftCount} / {recommendation.rightCount}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-2">
+              {recommendation.recommended.reason}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Role */}

@@ -17,7 +17,14 @@ EngineName = Literal[
 ]
 RoleName = Literal["sender", "receiver", "server", "client", "party_a", "party_b"]
 ModeName = Literal["auto", "balanced", "unbalanced"]
-OperationName = Literal["intersect", "union", "union-count", "match"]
+OperationName = Literal[
+    "intersect",
+    "intersection",
+    "union",
+    "union-count",
+    "match",
+    "matching",
+]
 
 
 @dataclass(frozen=True)
@@ -37,6 +44,15 @@ class ProtocolPlan:
     right_count: int | None
     asymmetry_ratio: float | None
     expected_security: str
+    caveats: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProtocolRecommendation:
+    engine: str
+    mode: str
+    score: int
+    reason: str
     caveats: tuple[str, ...] = ()
 
 

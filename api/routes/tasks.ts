@@ -13,7 +13,7 @@ import { Router, type Request, type Response } from 'express'
 import fs from 'fs'
 import path from 'path'
 import * as taskService from '../services/taskService.js'
-import { executeTask } from '../services/executor.js'
+import { executeTask, getProtocolRecommendations } from '../services/executor.js'
 
 const router = Router()
 
@@ -56,6 +56,47 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     res.status(201).json({
       success: true,
       data: meta,
+    })
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    res.status(500).json({ success: false, error: msg })
+  }
+})
+
+/**
+ * POST /api/tasks/recommend
+ * Recommend protocols from already uploaded/local file paths.
+ */
+router.post('/recommend', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { leftFile, rightFile, operation = 'intersect' } = req.body
+    if (!leftFile || !rightFile) {
+      res.status(400).json({ success: false, error: 'leftFile and rightFile are required' })
+      return
+    }
+    const root = taskService.getProjectRoot()
+    const leftPath = path.resolve(root, leftFile)
+    const rightPath = path.resolve(root, rightFile)
+    if (!fs.existsSync(leftPath) || !fs.existsSync(rightPath)) {
+      res.status(404).json({ success: false, error: 'input file not found' })
+      return
+    }
+    const countRows = (filePath: string): number => {
+      const rows = fs.readFileSync(filePath, 'utf-8').split(/\r?\n/).filter((line) => line.trim()).length
+      return Math.max(0, rows - (filePath.endsWith('.csv') || filePath.endsWith('.tsv') ? 1 : 0))
+    }
+    const leftCount = countRows(leftPath)
+    const rightCount = countRows(rightPath)
+    const recommendations = getProtocolRecommendations(leftCount, rightCount, operation)
+    res.json({
+      success: true,
+      data: {
+        leftCount,
+        rightCount,
+        operation,
+        recommended: recommendations[0],
+        recommendations,
+      },
     })
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)

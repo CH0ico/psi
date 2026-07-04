@@ -46,11 +46,13 @@ export interface TaskMeta {
   createdAt: string
   completedAt?: string
   engine?: string
+  recommendedEngine?: string
+  recommendationReason?: string
   leftFile: string
   rightFile?: string
   keyColumns: string[]
   labelColumn?: string
-  operation?: 'intersect' | 'union' | 'union-count' | 'match'
+  operation?: 'intersect' | 'intersection' | 'union' | 'union-count' | 'match' | 'matching'
   peerCount?: number
   role?: string
   host?: string
@@ -58,6 +60,11 @@ export interface TaskMeta {
   autoPeer?: boolean
   duration?: number
   timing?: TimingBreakdown
+  leftSize?: number
+  rightSize?: number
+  intersectionSize?: number
+  unionSize?: number
+  matchSize?: number
   error?: string
   stages: StageInfo[]
   outputFiles: { name: string; path: string; size: number }[]
@@ -119,8 +126,10 @@ export function createTask(params: {
   rightFile?: string
   keyColumns: string[]
   labelColumn?: string
-  operation?: 'intersect' | 'union' | 'union-count' | 'match'
+  operation?: 'intersect' | 'intersection' | 'union' | 'union-count' | 'match' | 'matching'
   engine?: string
+  recommendedEngine?: string
+  recommendationReason?: string
   peerCount?: number
   role?: string
   host?: string
@@ -138,6 +147,8 @@ export function createTask(params: {
     labelColumn: params.labelColumn,
     operation: params.operation || 'intersect',
     engine: params.engine || 'auto',
+    recommendedEngine: params.recommendedEngine,
+    recommendationReason: params.recommendationReason,
     peerCount: params.peerCount,
     role: params.role || 'receiver',
     host: params.host || '127.0.0.1',
@@ -179,7 +190,7 @@ export function updateStage(
  */
 export function updateTask(
   taskId: string,
-  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'outputFiles' | 'timing'>>,
+  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'recommendedEngine' | 'recommendationReason' | 'leftSize' | 'rightSize' | 'intersectionSize' | 'unionSize' | 'matchSize' | 'outputFiles' | 'timing'>>,
 ): TaskMeta | null {
   const meta = readTaskMeta(taskId)
   if (!meta) return null
@@ -188,6 +199,13 @@ export function updateTask(
   if (update.duration !== undefined) meta.duration = update.duration
   if (update.error !== undefined) meta.error = update.error
   if (update.engine !== undefined) meta.engine = update.engine
+  if (update.recommendedEngine !== undefined) meta.recommendedEngine = update.recommendedEngine
+  if (update.recommendationReason !== undefined) meta.recommendationReason = update.recommendationReason
+  if (update.leftSize !== undefined) meta.leftSize = update.leftSize
+  if (update.rightSize !== undefined) meta.rightSize = update.rightSize
+  if (update.intersectionSize !== undefined) meta.intersectionSize = update.intersectionSize
+  if (update.unionSize !== undefined) meta.unionSize = update.unionSize
+  if (update.matchSize !== undefined) meta.matchSize = update.matchSize
   if (update.outputFiles !== undefined) meta.outputFiles = update.outputFiles
   if (update.timing !== undefined) meta.timing = update.timing
   writeTaskMeta(meta)

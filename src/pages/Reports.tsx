@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Download, TrendingUp, Clock, Hash } from 'lucide-react';
+import { FileText, TrendingUp, Clock, Hash } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import StatusBadge from '@/components/StatusBadge';
 import Empty from '@/components/Empty';

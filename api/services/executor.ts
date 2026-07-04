@@ -3,10 +3,11 @@
  * Uses child_process.spawn to invoke Python CLI commands.
  * Pipeline: normalize_left → normalize_right → plan → run → report
  */
-import { spawn, type ChildProcess } from 'child_process'
+import { spawn } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import net from 'net'
+import crypto from 'crypto'
 import { fileURLToPath } from 'url'
 import * as taskService from './taskService.js'
 
@@ -14,7 +15,10 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
 
-const PYTHON_CMD = 'python3.11'
+const VENV_PYTHON = path.join(PROJECT_ROOT, '.venv', 'bin', 'python')
+const PYTHON_CMD = process.env.PYTHON || (fs.existsSync(VENV_PYTHON) ? VENV_PYTHON : 'python')
+const VENV_ADAPTIVE_PSI = path.join(PROJECT_ROOT, '.venv', 'bin', 'adaptive-psi')
+const ADAPTIVE_PSI_CMD = process.env.ADAPTIVE_PSI || (fs.existsSync(VENV_ADAPTIVE_PSI) ? VENV_ADAPTIVE_PSI : 'adaptive-psi')
 const CLI_MODULE = 'adaptive_psi.cli'
 
 const TIMEOUT_MS = 30 * 60 * 1000 // 30 minutes per command
@@ -36,6 +40,63 @@ function normalizeEngineName(name: string): string {
     'balanced-rr22': 'rr22',
   }
   return mapping[name] || name
+}
+
+type OperationName = 'intersect' | 'union' | 'union-count' | 'match'
+
+function normalizeOperationName(name?: string): OperationName {
+  const mapping: Record<string, OperationName> = {
+    intersect: 'intersect',
+    intersection: 'intersect',
+    union: 'union',
+    'union-count': 'union-count',
+    match: 'match',
+    matching: 'match',
+  }
+  return mapping[name || 'intersect'] || 'intersect'
+}
+
+interface ProtocolRecommendation {
+  engine: string
+  mode: string
+  score: number
+  reason: string
+  caveats: string[]
+}
+
+function recommendProtocols(leftCount: number, rightCount: number, operation: OperationName): ProtocolRecommendation[] {
+  const smaller = Math.max(1, Math.min(leftCount, rightCount))
+  const larger = Math.max(leftCount, rightCount)
+  const ratio = larger / smaller
+  const caveats = operation === 'intersect'
+    ? []
+    : [`${operation} 使用 PSI-assisted 后处理实现，底层隐私协议仍先执行求交`]
+
+  let recommendations: ProtocolRecommendation[]
+  if (ratio <= 8) {
+    recommendations = [
+      { engine: 'volepsi', mode: 'balanced', score: 96, reason: `双方规模接近 ratio=${ratio.toFixed(2)}，VOLE-PSI 是批量求交的稳健默认项`, caveats },
+      { engine: 'kkrt', mode: 'balanced', score: 90, reason: 'SecretFlow 可用时，KKRT 是平衡场景的高性能候选', caveats: [] },
+      { engine: 'apsi', mode: 'unbalanced', score: 45, reason: 'APSI 更适合大库加小查询，不建议作为平衡场景默认项', caveats: [] },
+    ]
+  } else if (ratio >= 16 && smaller <= 200_000) {
+    recommendations = [
+      { engine: 'apsi', mode: 'unbalanced', score: 94, reason: `高非对称 ratio=${ratio.toFixed(2)} 且小集合 ${smaller} 条，APSI 适合大库服务端和小批量私有查询`, caveats: ['较大集合应作为 sender/server，较小集合应作为 receiver/client', 'SenderDB 可复用时 APSI 优势更明显', ...caveats] },
+      { engine: 'volepsi', mode: 'balanced', score: 82, reason: 'VOLE-PSI 是一次性任务的可靠回退，参数更简单且 CPU/内存开销低', caveats },
+      { engine: 'rr22', mode: 'balanced', score: 72, reason: 'SecretFlow 可用时，RR22 可作为两方运行备选', caveats: [] },
+    ]
+  } else {
+    recommendations = [
+      { engine: 'volepsi', mode: 'balanced', score: 92, reason: `中等非对称 ratio=${ratio.toFixed(2)}，VOLE-PSI 可避免 APSI 参数和建库开销`, caveats },
+      { engine: 'kkrt', mode: 'balanced', score: 84, reason: 'SecretFlow 可用时，KKRT 是可选平衡 PSI backend', caveats: [] },
+      { engine: 'apsi', mode: 'unbalanced', score: 62, reason: '仅在小集合会对可复用大库反复查询时考虑 APSI', caveats: [] },
+    ]
+  }
+  return recommendations.sort((a, b) => b.score - a.score)
+}
+
+export function getProtocolRecommendations(leftCount: number, rightCount: number, operation: string = 'intersect'): ProtocolRecommendation[] {
+  return recommendProtocols(leftCount, rightCount, normalizeOperationName(operation))
 }
 
 function getPythonEnv(): NodeJS.ProcessEnv {
@@ -129,6 +190,104 @@ function countLines(filePath: string): number {
   return content.split('\n').filter((l) => l.trim()).length
 }
 
+function canonicalScalar(value: unknown): string {
+  if (value == null) return ''
+  return String(value).trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function hashPsiItem(value: string, domainTag = 'adaptive-psi:v1'): string {
+  return crypto.createHash('sha256').update(domainTag).update('\x1f').update(value).digest('hex')
+}
+
+function readSet(filePath: string): Set<string> {
+  if (!fs.existsSync(filePath)) return new Set()
+  return new Set(
+    fs.readFileSync(filePath, 'utf-8')
+      .split(/\r?\n/)
+      .map((line) => line.trim().replace(/^"|"$/g, ''))
+      .filter(Boolean),
+  )
+}
+
+function writeSet(filePath: string, items: Iterable<string>): void {
+  const sorted = Array.from(new Set(items)).sort()
+  fs.writeFileSync(filePath, sorted.map((item) => `${item}\n`).join(''), 'utf-8')
+}
+
+function parseCsvLine(line: string, delimiter: string): string[] {
+  const fields: string[] = []
+  let field = ''
+  let inQuotes = false
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        field += '"'
+        i += 1
+      } else {
+        inQuotes = !inQuotes
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      fields.push(field)
+      field = ''
+    } else {
+      field += ch
+    }
+  }
+  fields.push(field)
+  return fields
+}
+
+function csvEscape(value: string): string {
+  if (!/[",\n\r]/.test(value)) return value
+  return `"${value.replace(/"/g, '""')}"`
+}
+
+function filterStructuredRowsByKeys(sourcePath: string, outPath: string, keyColumns: string[], keys: Set<string>): number | null {
+  const ext = path.extname(sourcePath).toLowerCase()
+  if (!['.csv', '.tsv'].includes(ext)) return null
+  if (!fs.existsSync(sourcePath)) return null
+  const delimiter = ext === '.tsv' ? '\t' : ','
+  const lines = fs.readFileSync(sourcePath, 'utf-8').split(/\r?\n/).filter((line) => line.length > 0)
+  if (lines.length === 0) return 0
+  const header = parseCsvLine(lines[0], delimiter)
+  const indexes = keyColumns.map((col) => header.indexOf(col))
+  if (indexes.some((idx) => idx < 0)) return null
+  const output: string[] = [lines[0]]
+  for (const line of lines.slice(1)) {
+    const row = parseCsvLine(line, delimiter)
+    const key = indexes.map((idx) => canonicalScalar(row[idx])).join('\x1e')
+    const hashed = hashPsiItem(key)
+    if (keys.has(hashed)) {
+      output.push(row.map(csvEscape).join(delimiter))
+    }
+  }
+  fs.writeFileSync(outPath, output.join('\n') + (output.length ? '\n' : ''), 'utf-8')
+  return Math.max(0, output.length - 1)
+}
+
+function selectApsiParamsPath(queryCount: number): string | null {
+  if (queryCount <= 2048) return null
+  if (queryCount <= 4096) return path.join(PROJECT_ROOT, 'configs', 'apsi_params', 'query_4096.json')
+  if (queryCount <= 5535) return path.join(PROJECT_ROOT, 'third_party', 'APSI', 'parameters', '1M-5535.json')
+  if (queryCount <= 11041) return path.join(PROJECT_ROOT, 'third_party', 'APSI', 'parameters', '1M-11041.json')
+  throw new Error(
+    `APSI query side has ${queryCount} items, but bundled APSI params support up to 11041. ` +
+    'Use VOLE-PSI/KKRT for larger one-shot queries or add a larger official APSI params_file.',
+  )
+}
+
+function writeApsiRuntimeConfig(cwd: string, queryCount: number): string | null {
+  const paramsPath = selectApsiParamsPath(queryCount)
+  if (!paramsPath) return null
+  if (!fs.existsSync(paramsPath)) {
+    throw new Error(`APSI params file not found: ${paramsPath}`)
+  }
+  const configPath = path.join(cwd, 'apsi_runtime_config.yaml')
+  fs.writeFileSync(configPath, `apsi:\n  params_file: ${JSON.stringify(paramsPath)}\n`, 'utf-8')
+  return configPath
+}
+
 /**
  * Find an available TCP port on localhost.
  */
@@ -146,54 +305,6 @@ function findFreePort(): Promise<number> {
     })
     server.on('error', reject)
   })
-}
-
-/**
- * Launch the peer (opposite role) process for two-party PSI.
- * Returns the ChildProcess handle so caller can kill it later.
- */
-function spawnPeerProcess(
-  args: string[],
-  logPath: string,
-): ChildProcess {
-  const logStream = fs.createWriteStream(logPath, { flags: 'a' })
-  const peerPrefix = `[PEER] `
-
-  const header = `\n[${new Date().toISOString()}] ${peerPrefix}${PYTHON_CMD} -m ${CLI_MODULE} ${args.join(' ')}\n\n`
-  logStream.write(header)
-
-  const child = spawn(PYTHON_CMD, ['-m', CLI_MODULE, ...args], {
-    cwd: taskService.getProjectRoot(),
-    env: getPythonEnv(),
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-
-  let stderr = ''
-
-  child.stdout.on('data', (data: Buffer) => {
-    logStream.write(peerPrefix + data.toString())
-  })
-
-  child.stderr.on('data', (data: Buffer) => {
-    const text = data.toString()
-    stderr += text
-    logStream.write(peerPrefix + text)
-  })
-
-  child.on('close', (code) => {
-    logStream.write(`\n${peerPrefix}[exit code: ${code}]\n`)
-    logStream.end()
-  })
-
-  child.on('error', (err) => {
-    logStream.write(`\n${peerPrefix}[spawn error: ${err.message}]\n`)
-    logStream.end()
-  })
-
-  // Attach error tracer for later diagnosis
-  ;(child as ChildProcess & { _peerStderr: string })._peerStderr = stderr
-
-  return child
 }
 
 /**
@@ -215,7 +326,6 @@ export async function executeTask(taskId: string): Promise<void> {
 
   const startedAt = Date.now()
   const stageStartTimes: Record<string, number> = {}
-  let peerProcess: ChildProcess | null = null
 
   try {
     // Step 1: Normalize left file
@@ -300,38 +410,43 @@ export async function executeTask(taskId: string): Promise<void> {
     // Step 3: Plan - determine protocol engine
     const leftCount = countLines(leftNormalized)
     const rightCount = rightNormalized ? countLines(rightNormalized) : (meta.peerCount || null)
+    const operation = normalizeOperationName(meta.operation)
 
     stageStartTimes['plan'] = Date.now()
     await taskService.updateTask(taskId, { status: 'planning' })
     await taskService.updateStage(taskId, 'plan', { status: 'running' })
 
     let selectedEngine = normalizeEngineName(meta.engine || 'auto')
+    let recommendationReason = 'engine explicitly selected'
 
     // 'match' operation requires APSI engine
-    if (meta.operation === 'match') {
+    if (operation === 'match') {
       selectedEngine = 'apsi'
     }
 
-    if (meta.peerCount) {
-      // If peerCount is provided and engine is auto, run plan to determine
-      if (selectedEngine === 'auto') {
-        const planArgs = ['plan', String(leftCount), String(rightCount)]
-        if (meta.engine && meta.engine !== 'auto') {
-          planArgs.push('--engine', normalizeEngineName(meta.engine))
-        }
-        const planResult = await runCommand(planArgs, cwd, logPath)
-        if (planResult.exitCode === 0) {
-          // Parse engine from plan output: look for "engine" field
-          const engineMatch = planResult.stdout.match(/engine\s*\│\s*(\S+)/)
-          if (engineMatch) {
-            selectedEngine = engineMatch[1].trim()
-          }
-        }
-        // If plan fails, still continue with default engine
-      }
+    if (selectedEngine === 'auto' && rightCount !== null) {
+      const recommendations = recommendProtocols(leftCount, rightCount, operation)
+      selectedEngine = recommendations[0]?.engine || 'volepsi'
+      recommendationReason = recommendations[0]?.reason || 'fallback to VOLE-PSI'
+      fs.appendFileSync(
+        logPath,
+        `\n[RECOMMEND] left=${leftCount} right=${rightCount} operation=${operation}\n` +
+        recommendations.map((rec, idx) => (
+          `  ${idx + 1}. ${rec.engine} score=${rec.score} mode=${rec.mode} reason=${rec.reason}`
+        )).join('\n') +
+        '\n',
+      )
+    } else if (rightCount !== null) {
+      recommendationReason = `user selected ${selectedEngine}; left=${leftCount}, right=${rightCount}`
     }
 
-    await taskService.updateTask(taskId, { engine: selectedEngine })
+    await taskService.updateTask(taskId, {
+      engine: selectedEngine,
+      recommendedEngine: selectedEngine,
+      recommendationReason,
+      leftSize: leftCount,
+      rightSize: rightCount ?? undefined,
+    })
     await taskService.updateStage(taskId, 'plan', { 
       status: 'done',
       duration: Date.now() - (stageStartTimes['plan'] || Date.now()),
@@ -344,90 +459,145 @@ export async function executeTask(taskId: string): Promise<void> {
 
     const outputPath = path.join(cwd, 'intersection.txt')
     const reportPath = path.join(cwd, 'report.json')
+    const pairDir = path.join(cwd, 'pair')
 
-    const isTwoParty = selectedEngine !== 'local' && selectedEngine !== 'auto'
-    const shouldAutoPeer = meta.autoPeer && isTwoParty && rightNormalized
-
-    let runPort: number = meta.port || 1212
-
-    if (shouldAutoPeer) {
-      // Allocate a free localhost port
-      runPort = await findFreePort()
-      const peerRole = (meta.role === 'sender') ? 'receiver' : 'sender'
-
-      // Launch peer process with opposite role
-      const peerOut = path.join(cwd, 'intersection.txt')
-      const peerReport = path.join(cwd, 'report.json')
-      const peerArgs = [
-        'run',
-        rightNormalized!,
-        '--out', peerOut,
-        '--role', peerRole,
-        '--host', '127.0.0.1',
-        '--port', String(runPort),
-        '--engine', selectedEngine,
-        '--json-report', peerReport,
-        '--peer-input', leftNormalized,
-      ]
-
-      if (meta.operation && meta.operation !== 'intersect') {
-        peerArgs.push('--op', meta.operation)
-      }
-
-      fs.appendFileSync(logPath, `\n[AUTO-PAIR] Launching peer as ${peerRole} on 127.0.0.1:${runPort}\n`)
-      peerProcess = spawnPeerProcess(peerArgs, logPath)
-
-      // Give peer a moment to bind and listen
-      await new Promise((r) => setTimeout(r, 1500))
-    }
-
-    const runArgs = [
-      'run',
-      leftNormalized,
-      '--out', outputPath,
-      '--role', meta.role || 'receiver',
-      '--host', meta.host || '127.0.0.1',
-      '--port', String(runPort),
-      '--engine', selectedEngine,
-      '--json-report', reportPath,
-    ]
-
-    if (meta.operation && meta.operation !== 'intersect') {
-      runArgs.push('--op', meta.operation)
-    }
-
-    if (meta.peerCount !== undefined) {
-      runArgs.push('--peer-count', String(meta.peerCount))
+    if (!rightNormalized && !meta.peerCount) {
+      throw new Error('rightFile or peerCount is required to run PSI')
     }
 
     if (rightNormalized && selectedEngine === 'local') {
-      runArgs.push('--peer-input', rightNormalized)
-      runArgs.push('--allow-insecure-local')
-    }
-
-    let runResult
-    try {
-      // Use PROJECT_ROOT as cwd so relative paths in config (e.g. APSI params_file) resolve correctly
-      runResult = await runCommand(runArgs, PROJECT_ROOT, logPath)
-    } finally {
-      if (peerProcess && !peerProcess.killed) {
-        try { peerProcess.kill('SIGTERM') } catch { /* ignore */ }
+      const runArgs = [
+        'run',
+        leftNormalized,
+        '--out', outputPath,
+        '--role', meta.role || 'receiver',
+        '--host', meta.host || '127.0.0.1',
+        '--port', String(meta.port || 1212),
+        '--engine', selectedEngine,
+        '--op', 'intersect',
+        '--json-report', reportPath,
+        '--peer-input', rightNormalized,
+        '--allow-insecure-local',
+      ]
+      const runResult = await runCommand(runArgs, PROJECT_ROOT, logPath)
+      if (runResult.exitCode !== 0) {
+        throw new Error(`PSI run failed (exit ${runResult.exitCode}): ${runResult.stderr.slice(-1000)}`)
+      }
+    } else if (rightNormalized && meta.autoPeer !== false) {
+      const runPort = await findFreePort()
+      const pairLeft = selectedEngine === 'apsi' && leftCount < (rightCount || 0) ? rightNormalized : leftNormalized
+      const pairRight = selectedEngine === 'apsi' && leftCount < (rightCount || 0) ? leftNormalized : rightNormalized
+      const apsiQueryCount = selectedEngine === 'apsi'
+        ? (pairRight === leftNormalized ? leftCount : (rightCount || 0))
+        : 0
+      const apsiConfig = selectedEngine === 'apsi' ? writeApsiRuntimeConfig(cwd, apsiQueryCount) : null
+      if (selectedEngine === 'apsi' && pairLeft !== leftNormalized) {
+        fs.appendFileSync(logPath, '\n[APSI] Swapping pair roles so the larger set runs as sender/server.\n')
+      }
+      const pairArgs = [
+        path.join(PROJECT_ROOT, 'scripts', 'run_pair_protocol.py'),
+        '--engine', selectedEngine,
+        '--left', pairLeft,
+        '--right', pairRight,
+        '--port', String(runPort),
+        '--threads', '4',
+        '--out-dir', pairDir,
+        '--adaptive-psi', ADAPTIVE_PSI_CMD,
+      ]
+      pairArgs.push('--mode', selectedEngine === 'apsi' ? 'unbalanced' : 'balanced')
+      if (apsiConfig) {
+        pairArgs.push('--config', apsiConfig)
+        fs.appendFileSync(logPath, `\n[APSI] query_count=${apsiQueryCount}; using runtime config ${apsiConfig}\n`)
+      }
+      fs.appendFileSync(logPath, `\n[AUTO-PAIR] ${PYTHON_CMD} ${pairArgs.join(' ')}\n`)
+      const pairResult = await new Promise<{ stdout: string; stderr: string; exitCode: number }>((resolve, reject) => {
+        const child = spawn(PYTHON_CMD, pairArgs, {
+          cwd: PROJECT_ROOT,
+          env: getPythonEnv(),
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        let stdout = ''
+        let stderr = ''
+        child.stdout.on('data', (data: Buffer) => {
+          const text = data.toString()
+          stdout += text
+          fs.appendFileSync(logPath, text)
+        })
+        child.stderr.on('data', (data: Buffer) => {
+          const text = data.toString()
+          stderr += text
+          fs.appendFileSync(logPath, text)
+        })
+        child.on('close', (code) => resolve({ stdout, stderr, exitCode: code ?? -1 }))
+        child.on('error', reject)
+      })
+      if (pairResult.exitCode !== 0) {
+        throw new Error(`Pair PSI run failed (exit ${pairResult.exitCode}): ${pairResult.stderr.slice(-1000) || pairResult.stdout.slice(-1000)}`)
+      }
+      const receiverOutput = selectedEngine === 'apsi'
+        ? path.join(pairDir, 'party_b_apsi_intersection.out')
+        : path.join(pairDir, `party_b_${selectedEngine}.csv`)
+      if (!fs.existsSync(receiverOutput)) {
+        throw new Error(`Pair PSI run completed but receiver output is missing: ${receiverOutput}`)
+      }
+      fs.copyFileSync(receiverOutput, outputPath)
+      const receiverReport = path.join(pairDir, `party_b_${selectedEngine}_report.json`)
+      if (fs.existsSync(receiverReport)) {
+        fs.copyFileSync(receiverReport, reportPath)
+      }
+    } else {
+      const runArgs = [
+        'run',
+        leftNormalized,
+        '--out', outputPath,
+        '--role', meta.role || 'receiver',
+        '--host', meta.host || '127.0.0.1',
+        '--port', String(meta.port || 1212),
+        '--engine', selectedEngine,
+        '--op', 'intersect',
+        '--json-report', reportPath,
+      ]
+      if (rightCount !== null) runArgs.push('--peer-count', String(rightCount))
+      if (selectedEngine === 'apsi') {
+        const apsiConfig = writeApsiRuntimeConfig(cwd, leftCount)
+        if (apsiConfig) runArgs.push('--config', apsiConfig)
+      }
+      const runResult = await runCommand(runArgs, PROJECT_ROOT, logPath)
+      if (runResult.exitCode !== 0) {
+        throw new Error(`PSI run failed (exit ${runResult.exitCode}): ${runResult.stderr.slice(-1000)}`)
       }
     }
 
-    // If peer exited non-zero, augment error message
-    if (peerProcess && shouldAutoPeer) {
-      const peerStderr = (peerProcess as ChildProcess & { _peerStderr?: string })._peerStderr || ''
-      if (runResult.exitCode !== 0 && peerStderr) {
-        throw new Error(
-          `PSI run failed (exit ${runResult.exitCode}): ${runResult.stderr.slice(-500)}\n` +
-          `[PEER stderr]: ${peerStderr.slice(-500)}`
-        )
-      }
-    }
-
-    if (runResult.exitCode !== 0) {
-      throw new Error(`PSI run failed (exit ${runResult.exitCode}): ${runResult.stderr.slice(-1000)}`)
+    const intersection = readSet(outputPath)
+    let unionSize: number | undefined
+    let matchSize: number | undefined
+    if (rightNormalized && operation === 'union') {
+      const unionPath = path.join(cwd, 'union.txt')
+      const union = new Set([...readSet(leftNormalized), ...readSet(rightNormalized)])
+      writeSet(unionPath, union)
+      unionSize = union.size
+      fs.appendFileSync(logPath, `\n[UNION] PSI-assisted union written to ${unionPath}\n`)
+    } else if (operation === 'union-count') {
+      unionSize = leftCount + (rightCount || 0) - intersection.size
+      const unionCountPath = path.join(cwd, 'union-count.txt')
+      fs.writeFileSync(
+        unionCountPath,
+        `left_size=${leftCount}\nright_size=${rightCount || 0}\nintersection_size=${intersection.size}\nunion_size=${unionSize}\nformula=|A union B| = |A| + |B| - |A intersection B|\n`,
+        'utf-8',
+      )
+      fs.appendFileSync(logPath, `\n[UNION-COUNT] union size=${unionSize}, summary written to ${unionCountPath}\n`)
+    } else if (rightNormalized && operation === 'match') {
+      const matchKeysPath = path.join(cwd, 'matched_keys.txt')
+      fs.copyFileSync(outputPath, matchKeysPath)
+      const leftMatchPath = path.join(cwd, 'matched_left.csv')
+      const rightMatchPath = path.join(cwd, 'matched_right.csv')
+      const leftRows = filterStructuredRowsByKeys(leftFileAbs, leftMatchPath, meta.keyColumns, intersection)
+      const rightRows = filterStructuredRowsByKeys(path.resolve(PROJECT_ROOT, meta.rightFile || ''), rightMatchPath, meta.keyColumns, intersection)
+      matchSize = intersection.size
+      fs.appendFileSync(
+        logPath,
+        `\n[MATCH] matched keys=${intersection.size}, left rows=${leftRows ?? 'n/a'}, right rows=${rightRows ?? 'n/a'}\n`,
+      )
     }
 
     await taskService.updateStage(taskId, 'run', { 
@@ -449,6 +619,20 @@ export async function executeTask(taskId: string): Promise<void> {
       const stat = fs.statSync(reportPath)
       outputFiles.push({ name: 'report.json', path: reportPath, size: stat.size })
     }
+    for (const extraName of ['union.txt', 'union-count.txt', 'matched_keys.txt', 'matched_left.csv', 'matched_right.csv']) {
+      const extraPath = path.join(cwd, extraName)
+      if (fs.existsSync(extraPath)) {
+        const stat = fs.statSync(extraPath)
+        outputFiles.push({ name: extraName, path: extraPath, size: stat.size })
+      }
+    }
+    for (const pairName of [`${selectedEngine}_pair_summary.json`, `${selectedEngine}_pair_summary.md`]) {
+      const pairPath = path.join(pairDir, pairName)
+      if (fs.existsSync(pairPath)) {
+        const stat = fs.statSync(pairPath)
+        outputFiles.push({ name: pairName, path: pairPath, size: stat.size })
+      }
+    }
     // Also include normalized files
     if (fs.existsSync(leftNormalized)) {
       const stat = fs.statSync(leftNormalized)
@@ -461,7 +645,12 @@ export async function executeTask(taskId: string): Promise<void> {
       outputFiles.push({ name: `${rightBasename}_normalized.txt`, path: rightNormalized, size: stat.size })
     }
 
-    await taskService.updateTask(taskId, { outputFiles })
+    await taskService.updateTask(taskId, {
+      outputFiles,
+      intersectionSize: intersection.size,
+      unionSize,
+      matchSize,
+    })
     await taskService.updateStage(taskId, 'report', { 
       status: 'done',
       duration: Date.now() - (stageStartTimes['report'] || Date.now()),
@@ -500,10 +689,6 @@ export async function executeTask(taskId: string): Promise<void> {
 
     fs.appendFileSync(logPath, `\n=== Task completed in ${duration}ms ===\n`)
   } catch (err: unknown) {
-    // Ensure peer process is killed on failure
-    if (peerProcess && !peerProcess.killed) {
-      try { peerProcess.kill('SIGTERM') } catch { /* ignore */ }
-    }
     const errorMsg = err instanceof Error ? err.message : String(err)
     const duration = Date.now() - startedAt
 
