@@ -13,6 +13,17 @@ export interface TaskStage {
   log?: string;
 }
 
+export interface TimingDetail {
+  protocol?: number;
+  normalize_left?: number;
+  normalize_right?: number;
+  plan?: number;
+  run?: number;
+  report?: number;
+  bytes_sent?: number;
+  bytes_received?: number;
+}
+
 export interface TaskOutputFile {
   name: string;
   path: string;
@@ -43,6 +54,7 @@ export interface TaskDetail extends TaskSummary {
   stages: TaskStage[];
   outputFiles: TaskOutputFile[];
   intersectionSize?: number;
+  timing?: TimingDetail;
 }
 
 export interface CreateTaskRequest {
@@ -50,6 +62,7 @@ export interface CreateTaskRequest {
   rightFile: string;
   keyColumns: string[];
   labelColumn?: string;
+  operation?: 'intersect' | 'union' | 'union-count' | 'match';
   engine?: 'auto' | 'volepsi' | 'apsi' | 'local' | 'balanced-volepsi' | 'unbalanced-apsi' | 'ecdh' | 'kkrt' | 'rr22';
   peerCount?: number;
   role?: 'sender' | 'receiver';

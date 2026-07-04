@@ -209,6 +209,7 @@ class SecretFlowEngine(BaseEngine):
         port: int,
         threads: int,
         peer_input_path: Path | None = None,
+        operation: str = "intersect",
     ) -> RunResult:
         del peer_input_path
         protocol = (

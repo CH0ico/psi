@@ -214,10 +214,12 @@ export async function executeTask(taskId: string): Promise<void> {
   fs.writeFileSync(logPath, `=== Adaptive PSI Task: ${taskId} ===\nStarted at: ${meta.createdAt}\n\n`, 'utf-8')
 
   const startedAt = Date.now()
+  const stageStartTimes: Record<string, number> = {}
   let peerProcess: ChildProcess | null = null
 
   try {
     // Step 1: Normalize left file
+    stageStartTimes['normalize_left'] = Date.now()
     await taskService.updateTask(taskId, { status: 'normalizing' })
     await taskService.updateStage(taskId, 'normalize_left', { status: 'running' })
 
@@ -249,11 +251,15 @@ export async function executeTask(taskId: string): Promise<void> {
       fs.appendFileSync(logPath, logMsg)
     }
 
-    await taskService.updateStage(taskId, 'normalize_left', { status: 'done' })
+    await taskService.updateStage(taskId, 'normalize_left', { 
+      status: 'done', 
+      duration: Date.now() - (stageStartTimes['normalize_left'] || Date.now()),
+    })
 
     // Step 2: Normalize right file (optional)
     let rightNormalized: string | null = null
     if (meta.rightFile) {
+      stageStartTimes['normalize_right'] = Date.now()
       await taskService.updateStage(taskId, 'normalize_right', { status: 'running' })
 
       const rext = path.extname(meta.rightFile).toLowerCase()
@@ -279,19 +285,32 @@ export async function executeTask(taskId: string): Promise<void> {
         fs.appendFileSync(logPath, logMsg)
       }
 
-      await taskService.updateStage(taskId, 'normalize_right', { status: 'done' })
+      await taskService.updateStage(taskId, 'normalize_right', { 
+        status: 'done',
+        duration: Date.now() - (stageStartTimes['normalize_right'] || Date.now()),
+      })
     } else {
-      await taskService.updateStage(taskId, 'normalize_right', { status: 'done' })
+      stageStartTimes['normalize_right'] = Date.now()
+      await taskService.updateStage(taskId, 'normalize_right', { 
+        status: 'done',
+        duration: 0,
+      })
     }
 
     // Step 3: Plan - determine protocol engine
     const leftCount = countLines(leftNormalized)
     const rightCount = rightNormalized ? countLines(rightNormalized) : (meta.peerCount || null)
 
+    stageStartTimes['plan'] = Date.now()
     await taskService.updateTask(taskId, { status: 'planning' })
     await taskService.updateStage(taskId, 'plan', { status: 'running' })
 
     let selectedEngine = normalizeEngineName(meta.engine || 'auto')
+
+    // 'match' operation requires APSI engine
+    if (meta.operation === 'match') {
+      selectedEngine = 'apsi'
+    }
 
     if (meta.peerCount) {
       // If peerCount is provided and engine is auto, run plan to determine
@@ -313,9 +332,13 @@ export async function executeTask(taskId: string): Promise<void> {
     }
 
     await taskService.updateTask(taskId, { engine: selectedEngine })
-    await taskService.updateStage(taskId, 'plan', { status: 'done' })
+    await taskService.updateStage(taskId, 'plan', { 
+      status: 'done',
+      duration: Date.now() - (stageStartTimes['plan'] || Date.now()),
+    })
 
     // Step 4: Run PSI
+    stageStartTimes['run'] = Date.now()
     await taskService.updateTask(taskId, { status: 'running' })
     await taskService.updateStage(taskId, 'run', { status: 'running' })
 
@@ -347,6 +370,10 @@ export async function executeTask(taskId: string): Promise<void> {
         '--peer-input', leftNormalized,
       ]
 
+      if (meta.operation && meta.operation !== 'intersect') {
+        peerArgs.push('--op', meta.operation)
+      }
+
       fs.appendFileSync(logPath, `\n[AUTO-PAIR] Launching peer as ${peerRole} on 127.0.0.1:${runPort}\n`)
       peerProcess = spawnPeerProcess(peerArgs, logPath)
 
@@ -365,6 +392,10 @@ export async function executeTask(taskId: string): Promise<void> {
       '--json-report', reportPath,
     ]
 
+    if (meta.operation && meta.operation !== 'intersect') {
+      runArgs.push('--op', meta.operation)
+    }
+
     if (meta.peerCount !== undefined) {
       runArgs.push('--peer-count', String(meta.peerCount))
     }
@@ -376,7 +407,8 @@ export async function executeTask(taskId: string): Promise<void> {
 
     let runResult
     try {
-      runResult = await runCommand(runArgs, cwd, logPath)
+      // Use PROJECT_ROOT as cwd so relative paths in config (e.g. APSI params_file) resolve correctly
+      runResult = await runCommand(runArgs, PROJECT_ROOT, logPath)
     } finally {
       if (peerProcess && !peerProcess.killed) {
         try { peerProcess.kill('SIGTERM') } catch { /* ignore */ }
@@ -398,9 +430,13 @@ export async function executeTask(taskId: string): Promise<void> {
       throw new Error(`PSI run failed (exit ${runResult.exitCode}): ${runResult.stderr.slice(-1000)}`)
     }
 
-    await taskService.updateStage(taskId, 'run', { status: 'done' })
+    await taskService.updateStage(taskId, 'run', { 
+      status: 'done',
+      duration: Date.now() - (stageStartTimes['run'] || Date.now()),
+    })
 
     // Step 5: Report
+    stageStartTimes['report'] = Date.now()
     await taskService.updateStage(taskId, 'report', { status: 'running' })
 
     // Collect output files
@@ -426,7 +462,33 @@ export async function executeTask(taskId: string): Promise<void> {
     }
 
     await taskService.updateTask(taskId, { outputFiles })
-    await taskService.updateStage(taskId, 'report', { status: 'done' })
+    await taskService.updateStage(taskId, 'report', { 
+      status: 'done',
+      duration: Date.now() - (stageStartTimes['report'] || Date.now()),
+    })
+
+    // Build timing breakdown from per-stage durations (already computed at stage completion)
+    const taskMeta = taskService.readTaskMeta(taskId)
+    const timing: import('./taskService').TimingBreakdown = {}
+    for (const stage of taskMeta?.stages || []) {
+      if (stage.duration != null) {
+        ;(timing as Record<string, number>)[stage.name] = stage.duration
+      }
+    }
+
+    // Extract protocol time from report.json
+    try {
+      if (fs.existsSync(reportPath)) {
+        const report = JSON.parse(fs.readFileSync(reportPath, 'utf-8'))
+        if (report.result?.wall_time_sec != null) {
+          timing.protocol = Math.round(report.result.wall_time_sec * 1000)
+        }
+        if (report.result?.bytes_sent != null) timing.bytes_sent = report.result.bytes_sent
+        if (report.result?.bytes_received != null) timing.bytes_received = report.result.bytes_received
+      }
+    } catch { /* ignore parse errors */ }
+
+    await taskService.updateTask(taskId, { timing })
 
     // Mark completed
     const duration = Date.now() - startedAt

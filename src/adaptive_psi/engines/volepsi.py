@@ -44,6 +44,7 @@ class VolePsiEngine(BaseEngine):
         port: int,
         threads: int,
         peer_input_path: Path | None = None,
+        operation: str = "intersect",
     ) -> RunResult:
         binary = self._binary()
         is_sender = role in self._SENDER_ROLES

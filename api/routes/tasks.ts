@@ -23,7 +23,7 @@ const router = Router()
  */
 router.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { leftFile, rightFile, keyColumns, labelColumn, engine, peerCount, role, host, port, autoPeer } = req.body
+    const { leftFile, rightFile, keyColumns, labelColumn, operation, engine, peerCount, role, host, port, autoPeer } = req.body
 
     if (!leftFile) {
       res.status(400).json({ success: false, error: 'leftFile is required' })
@@ -39,6 +39,7 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
       rightFile,
       keyColumns,
       labelColumn,
+      operation,
       engine,
       peerCount,
       role,

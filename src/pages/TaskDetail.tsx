@@ -31,6 +31,13 @@ const STAGE_LABELS: Record<string, string> = {
 
 const STAGE_ORDER = ['normalize', 'plan', 'execute', 'report'];
 
+const OPERATION_LABELS: Record<string, string> = {
+  intersect: 'Intersect (求交)',
+  union: 'Union (并集)',
+  'union-count': 'Union Count (并集大小)',
+  match: 'Match (匹配)',
+};
+
 function formatDuration(ms?: number) {
   if (ms == null || ms === 0) return '--';
   if (ms < 1000) return `${ms}ms`;
@@ -157,7 +164,8 @@ export default function TaskDetail() {
     );
   }
 
-  const { taskId, status, engine, duration, leftSize, rightSize, intersectionSize } = currentTask;
+  const { taskId, status, engine, duration, leftSize, rightSize, intersectionSize, timing } = currentTask;
+  const operation = (currentTask as unknown as Record<string, unknown>).operation as string | undefined;
   const stages: TaskStage[] = currentTask.stages || [];
 
   const getStageStatus = (stageName: string): TaskStatus => {
@@ -191,6 +199,11 @@ export default function TaskDetail() {
             </h1>
             <div className="flex items-center gap-3 mt-2">
               <StatusBadge status={status} />
+              {operation && (
+                <span className="text-sm text-slate-400 font-mono">
+                  {OPERATION_LABELS[operation] || operation}
+                </span>
+              )}
               {engine && (
                 <span className="text-sm text-slate-500 font-mono">{engine}</span>
               )}
@@ -240,6 +253,72 @@ export default function TaskDetail() {
           </div>
         )}
       </div>
+
+      {/* Timing Breakdown */}
+      {timing && (
+        <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
+          <h2 className="text-sm font-semibold text-slate-300 mb-4 tracking-tight">
+            耗时明细
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {/* Protocol Time - highlight this as the most meaningful */}
+            {timing.protocol != null && (
+              <div className="rounded-lg bg-emerald-900/20 border border-emerald-800 p-4">
+                <p className="text-xs text-emerald-400 font-medium">协议时间</p>
+                <p className="text-lg font-mono text-emerald-300 mt-1">
+                  {formatDuration(timing.protocol)}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">引擎实际 PSI 协议耗时</p>
+              </div>
+            )}
+            {/* Total time */}
+            {duration != null && (
+              <div className="rounded-lg bg-slate-800/50 border border-slate-700 p-4">
+                <p className="text-xs text-slate-400 font-medium">总耗时</p>
+                <p className="text-lg font-mono text-slate-300 mt-1">
+                  {formatDuration(duration)}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">任务开始到完成</p>
+              </div>
+            )}
+          </div>
+          {/* Per-stage breakdown */}
+          <div className="mt-4 space-y-2">
+            {timing.normalize_left != null && (
+              <TimingRow label="数据规范化 (左方)" ms={timing.normalize_left} />
+            )}
+            {timing.normalize_right != null && (
+              <TimingRow label="数据规范化 (右方)" ms={timing.normalize_right} />
+            )}
+            {timing.plan != null && (
+              <TimingRow label="协议选型" ms={timing.plan} />
+            )}
+            {timing.run != null && (
+              <TimingRow label="任务执行 (含 Docker 启动)" ms={timing.run} />
+            )}
+            {timing.report != null && (
+              <TimingRow label="报告生成" ms={timing.report} />
+            )}
+          </div>
+          {/* Network I/O */}
+          {(timing.bytes_sent != null || timing.bytes_received != null) && (
+            <div className="flex items-center gap-6 mt-4 pt-4 border-t border-slate-800">
+              {timing.bytes_sent != null && (
+                <div>
+                  <p className="text-xs text-slate-500">发送</p>
+                  <p className="text-sm font-mono text-slate-300">{formatBytes(timing.bytes_sent)}</p>
+                </div>
+              )}
+              {timing.bytes_received != null && (
+                <div>
+                  <p className="text-xs text-slate-500">接收</p>
+                  <p className="text-sm font-mono text-slate-300">{formatBytes(timing.bytes_received)}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Execution Timeline */}
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
@@ -488,4 +567,19 @@ export default function TaskDetail() {
       )}
     </div>
   );
+}
+
+function TimingRow({ label, ms }: { label: string; ms: number }) {
+  return (
+    <div className="flex items-center justify-between py-1">
+      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-xs font-mono text-slate-400">{formatDuration(ms)}</span>
+    </div>
+  );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }

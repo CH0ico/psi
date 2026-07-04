@@ -17,6 +17,7 @@ EngineName = Literal[
 ]
 RoleName = Literal["sender", "receiver", "server", "client", "party_a", "party_b"]
 ModeName = Literal["auto", "balanced", "unbalanced"]
+OperationName = Literal["intersect", "union", "union-count", "match"]
 
 
 @dataclass(frozen=True)
@@ -57,3 +58,15 @@ class RunResult:
     @property
     def ok(self) -> bool:
         return self.returncode == 0
+
+
+@dataclass
+class OperationResult:
+    """Post-PSI operation result (union, union-count, match)."""
+    operation: str
+    intersection_size: int
+    union_size: int | None = None
+    left_size: int | None = None
+    right_size: int | None = None
+    output_path: Path | None = None
+    extra_info: dict[str, Any] = field(default_factory=dict)

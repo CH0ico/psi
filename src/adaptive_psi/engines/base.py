@@ -29,5 +29,6 @@ class BaseEngine(ABC):
         port: int,
         threads: int,
         peer_input_path: Path | None = None,
+        operation: str = "intersect",
     ) -> RunResult:
         raise NotImplementedError

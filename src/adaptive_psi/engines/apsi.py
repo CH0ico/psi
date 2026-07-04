@@ -47,6 +47,7 @@ class APSIEngine(BaseEngine):
         port: int,
         threads: int,
         peer_input_path: Path | None = None,
+        operation: str = "intersect",
     ) -> RunResult:
         params_path = Path(self.config.apsi.params_file)
         if not params_path.is_absolute():

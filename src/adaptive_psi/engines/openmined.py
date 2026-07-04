@@ -30,6 +30,7 @@ class OpenMinedEngine(BaseEngine):
         port: int,
         threads: int,
         peer_input_path: Path | None = None,
+        operation: str = "intersect",
     ) -> RunResult:
         if not self.config.openmined.enabled:
             raise EngineError("OpenMined engine is disabled; set openmined.enabled=true after pinning openmined-psi")

@@ -26,6 +26,20 @@ export interface StageInfo {
   log?: string
 }
 
+export interface TimingBreakdown {
+  normalize_left?: number
+  normalize_right?: number
+  plan?: number
+  run?: number
+  report?: number
+  /** Protocol time from the engine report (subprocess wall_time_sec in ms) */
+  protocol?: number
+  /** Network bytes sent during protocol subprocess */
+  bytes_sent?: number
+  /** Network bytes received during protocol subprocess */
+  bytes_received?: number
+}
+
 export interface TaskMeta {
   taskId: string
   status: TaskStatus
@@ -36,12 +50,14 @@ export interface TaskMeta {
   rightFile?: string
   keyColumns: string[]
   labelColumn?: string
+  operation?: 'intersect' | 'union' | 'union-count' | 'match'
   peerCount?: number
   role?: string
   host?: string
   port?: number
   autoPeer?: boolean
   duration?: number
+  timing?: TimingBreakdown
   error?: string
   stages: StageInfo[]
   outputFiles: { name: string; path: string; size: number }[]
@@ -103,6 +119,7 @@ export function createTask(params: {
   rightFile?: string
   keyColumns: string[]
   labelColumn?: string
+  operation?: 'intersect' | 'union' | 'union-count' | 'match'
   engine?: string
   peerCount?: number
   role?: string
@@ -119,6 +136,7 @@ export function createTask(params: {
     rightFile: params.rightFile,
     keyColumns: params.keyColumns,
     labelColumn: params.labelColumn,
+    operation: params.operation || 'intersect',
     engine: params.engine || 'auto',
     peerCount: params.peerCount,
     role: params.role || 'receiver',
@@ -161,7 +179,7 @@ export function updateStage(
  */
 export function updateTask(
   taskId: string,
-  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'outputFiles'>>,
+  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'outputFiles' | 'timing'>>,
 ): TaskMeta | null {
   const meta = readTaskMeta(taskId)
   if (!meta) return null
@@ -171,6 +189,7 @@ export function updateTask(
   if (update.error !== undefined) meta.error = update.error
   if (update.engine !== undefined) meta.engine = update.engine
   if (update.outputFiles !== undefined) meta.outputFiles = update.outputFiles
+  if (update.timing !== undefined) meta.timing = update.timing
   writeTaskMeta(meta)
   return meta
 }

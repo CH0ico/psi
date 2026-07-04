@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   Database,
   Cpu,
   Network,
+  GitMerge,
 } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,13 @@ const ENGINES = [
   { id: 'rr22', label: 'RR22', desc: '最新 RR22 协议', accent: 'teal' },
 ];
 
+const OPERATIONS = [
+  { id: 'intersect', label: 'Intersect (求交)', desc: 'Standard PSI, output A ∩ B', accent: 'blue' },
+  { id: 'union', label: 'Union (并集)', desc: 'Full set union A ∪ B via unique element exchange', accent: 'green' },
+  { id: 'union-count', label: 'Union Count (并集大小)', desc: 'Only compute |A ∪ B| via inclusion-exclusion (zero extra communication)', accent: 'amber' },
+  { id: 'match', label: 'Match (匹配)', desc: 'Membership testing (extreme asymmetric PSI, auto-routes to APSI)', accent: 'red' },
+] as const;
+
 const engineAccentStyles: Record<string, string> = {
   emerald: 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-400/60',
   sky: 'border-sky-500/40 bg-sky-500/5 hover:border-sky-400/60',
@@ -39,6 +47,13 @@ const engineAccentStyles: Record<string, string> = {
   violet: 'border-violet-500/40 bg-violet-500/5 hover:border-violet-400/60',
   rose: 'border-rose-500/40 bg-rose-500/5 hover:border-rose-400/60',
   teal: 'border-teal-500/40 bg-teal-500/5 hover:border-teal-400/60',
+};
+
+const operationAccentStyles: Record<string, string> = {
+  blue: 'border-blue-500/40 bg-blue-500/5 hover:border-blue-400/60',
+  green: 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-400/60',
+  amber: 'border-amber-500/40 bg-amber-500/5 hover:border-amber-400/60',
+  red: 'border-red-500/40 bg-red-500/5 hover:border-red-400/60',
 };
 
 export default function TaskCreate() {
@@ -56,7 +71,9 @@ export default function TaskCreate() {
   const [labelColumn, setLabelColumn] = useState('');
 
   // Step 2: Protocol config
+  const [operation, setOperation] = useState<string>('intersect');
   const [engine, setEngine] = useState<string>('auto');
+  const [matchAutoEngine, setMatchAutoEngine] = useState(false);
   const [peerCount, setPeerCount] = useState('');
   const [role, setRole] = useState<'sender' | 'receiver'>('receiver');
   const [host, setHost] = useState('127.0.0.1');
@@ -88,6 +105,18 @@ export default function TaskCreate() {
     setKeyColumns(['id']);
   };
 
+  // Auto-select APSI engine for Match operation
+  useEffect(() => {
+    if (operation === 'match') {
+      if (!matchAutoEngine) {
+        setEngine('unbalanced-apsi');
+        setMatchAutoEngine(true);
+      }
+    } else {
+      setMatchAutoEngine(false);
+    }
+  }, [operation, matchAutoEngine]);
+
   const canNext = () => {
     if (step === 1) return leftFile && rightFile && keyColumns.length > 0;
     if (step === 2) return true;
@@ -102,6 +131,7 @@ export default function TaskCreate() {
         leftFile,
         rightFile,
         keyColumns,
+        operation: operation as CreateTaskRequest['operation'],
         engine: engine as CreateTaskRequest['engine'],
         role,
         autoPeer,
@@ -225,23 +255,71 @@ export default function TaskCreate() {
 
   const renderStep2 = () => (
     <div className="space-y-6">
+      {/* Operation Type Selection */}
+      <div className="space-y-3">
+        <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+          <GitMerge className="h-4 w-4 text-sky-400" />
+          操作类型
+        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {OPERATIONS.map((op) => {
+            const isSelected = operation === op.id;
+            const aStyle = operationAccentStyles[op.accent];
+            return (
+              <button
+                key={op.id}
+                type="button"
+                onClick={() => setOperation(op.id)}
+                className={cn(
+                  'p-4 rounded-xl border text-left transition-all duration-200',
+                  isSelected
+                    ? `${aStyle} ring-1 ring-offset-1 ring-offset-slate-950`
+                    : 'border-slate-700/50 bg-slate-900/50 hover:bg-slate-800/30',
+                )}
+              >
+                <div
+                  className={cn(
+                    'text-sm font-semibold',
+                    isSelected ? 'text-slate-100' : 'text-slate-400',
+                  )}
+                >
+                  {op.label}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">{op.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+        {operation === 'match' && (
+          <p className="text-xs text-amber-400/80">
+            ⚠ Match 操作将自动使用 APSI 协议处理极端非对称场景，引擎选择已锁定。
+          </p>
+        )}
+      </div>
+
       {/* Engine Selection */}
       <div className="space-y-3">
         <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
           <Cpu className="h-4 w-4 text-emerald-400" />
           引擎选择
+          {operation === 'match' && (
+            <span className="text-xs text-amber-400/80 ml-1">(已自动选择 APSI)</span>
+          )}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {ENGINES.map((eng) => {
             const isSelected = engine === eng.id;
             const aStyle = engineAccentStyles[eng.accent];
+            const isDisabled = operation === 'match';
             return (
               <button
                 key={eng.id}
                 type="button"
-                onClick={() => setEngine(eng.id)}
+                onClick={() => !isDisabled && setEngine(eng.id)}
+                disabled={isDisabled}
                 className={cn(
                   'p-4 rounded-xl border text-left transition-all duration-200',
+                  isDisabled && 'opacity-50 cursor-not-allowed',
                   isSelected
                     ? `${aStyle} ring-1 ring-offset-1 ring-offset-slate-950`
                     : 'border-slate-700/50 bg-slate-900/50 hover:bg-slate-800/30',
@@ -383,6 +461,10 @@ export default function TaskCreate() {
             <ConfigItem label="右方数据" value={rightFile} />
             <ConfigItem label="关键列" value={keyColumns.join(', ')} />
             <ConfigItem label="标签列" value={labelColumn || '(未设置)'} />
+            <ConfigItem
+              label="操作类型"
+              value={OPERATIONS.find((o) => o.id === operation)?.label || operation}
+            />
             <ConfigItem
               label="引擎"
               value={ENGINES.find((e) => e.id === engine)?.label || engine}
