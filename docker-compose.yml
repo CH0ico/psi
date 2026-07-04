@@ -1,0 +1,28 @@
+services:
+  # ===== Web 控制台服务 (Node.js + Express API + React 前端) =====
+  psi-web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      - ./runs:/app/runs
+      - ./configs:/app/configs
+    working_dir: /app
+    restart: unless-stopped
+
+  # ===== Python PSI 引擎 (CLI 调试用) =====
+  psi-python:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    command: ["--help"]
+    profiles:
+      - cli

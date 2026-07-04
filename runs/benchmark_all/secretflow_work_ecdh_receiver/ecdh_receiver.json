@@ -1,0 +1,40 @@
+{
+  "psi_config": {
+    "protocol_config": {
+      "protocol": "PROTOCOL_ECDH",
+      "role": "ROLE_RECEIVER",
+      "broadcast_result": true,
+      "ecdh_config": {
+        "curve": "CURVE_25519"
+      }
+    },
+    "input_config": {
+      "type": "IO_TYPE_FILE_CSV",
+      "path": "/root/data/party_b.csv"
+    },
+    "output_config": {
+      "type": "IO_TYPE_FILE_CSV",
+      "path": "/root/data/ecdh_party_b_20260620_154945.set"
+    },
+    "keys": [
+      "id_0"
+    ],
+    "disable_alignment": true,
+    "recovery_config": {
+      "enabled": false
+    }
+  },
+  "link_config": {
+    "parties": [
+      {
+        "id": "receiver",
+        "host": "127.0.0.1:1212"
+      },
+      {
+        "id": "sender",
+        "host": "127.0.0.1:1312"
+      }
+    ]
+  },
+  "self_link_party": "receiver"
+}

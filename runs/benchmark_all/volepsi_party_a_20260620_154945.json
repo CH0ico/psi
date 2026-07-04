@@ -1,0 +1,39 @@
+{
+  "created_at": "2026-06-20T07:50:04.251209+00:00",
+  "plan": {
+    "engine": "volepsi",
+    "mode": "unbalanced",
+    "reason": "engine was explicitly selected",
+    "left_count": 70168,
+    "right_count": 264,
+    "asymmetry_ratio": 265.7878787878788,
+    "expected_security": "semi-honest or malicious depending on selected backend build/profile",
+    "caveats": []
+  },
+  "result": {
+    "engine": "volepsi",
+    "role": "sender",
+    "command": [
+      "/home/jay/.adaptive-psi-platform/third_party/volepsi/out/build/linux/frontend/frontend",
+      "-r",
+      "0",
+      "-in",
+      "runs/party_a.set",
+      "-out",
+      "runs/benchmark_all/volepsi_party_a_20260620_154945.set",
+      "-ip",
+      "127.0.0.1:1212",
+      "-t",
+      "4"
+    ],
+    "returncode": 0,
+    "wall_time_sec": 0.05375014899982489,
+    "peak_rss_mb": null,
+    "bytes_sent": null,
+    "bytes_received": null,
+    "output_path": "runs/benchmark_all/volepsi_party_a_20260620_154945.set",
+    "metadata": {},
+    "stdout_tail": "\u001b[1m\u001b[31mException: unknown file extension, must be .csv or .bin or you must specify the -bin or -csv flags.\n\u001b[0mTry adding command line argument -debug\n",
+    "stderr_tail": ""
+  }
+}

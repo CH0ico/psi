@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-06-20T07:50:20.695893+00:00",
+  "plan": {
+    "engine": "apsi",
+    "mode": "unbalanced",
+    "reason": "engine was explicitly selected",
+    "left_count": 264,
+    "right_count": 70168,
+    "asymmetry_ratio": 265.7878787878788,
+    "expected_security": "semi-honest or malicious depending on selected backend build/profile",
+    "caveats": []
+  },
+  "result": {
+    "engine": "apsi",
+    "role": "receiver",
+    "command": [
+      "/home/jay/.adaptive-psi-platform/third_party/APSI/build/bin/receiver_cli",
+      "-q",
+      "runs/party_b.set",
+      "-o",
+      "runs/benchmark_all/apsi_party_b_20260620_154945.set",
+      "-a",
+      "127.0.0.1",
+      "--port",
+      "1212",
+      "-t",
+      "4",
+      "-l",
+      "warning"
+    ],
+    "returncode": 0,
+    "wall_time_sec": 0.584332906999407,
+    "peak_rss_mb": 27.559,
+    "bytes_sent": null,
+    "bytes_received": null,
+    "output_path": "runs/benchmark_all/apsi_party_b_20260620_154945.set",
+    "metadata": {},
+    "stdout_tail": "",
+    "stderr_tail": ""
+  }
+}

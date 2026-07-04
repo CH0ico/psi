@@ -1,0 +1,17 @@
+FROM --platform=linux/amd64 ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y \
+    cmake build-essential git libboost-all-dev python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# clone volepsi with submodules (SSH won't work in Docker, use HTTPS with retry)
+WORKDIR /build
+# git config: try multiple mirrors for github
+RUN git config --global url."https://github.com/".insteadOf "git@github.com:" && \
+    git clone --depth 1 https://github.com/ladnir/volepsi.git
+
+WORKDIR /build/volepsi
+RUN python3 build.py -DVOLE_PSI_ENABLE_BOOST=ON -DCMAKE_BUILD_TYPE=Release
+
+CMD ["bash"]

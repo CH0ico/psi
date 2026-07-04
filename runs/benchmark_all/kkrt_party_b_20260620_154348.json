@@ -1,0 +1,43 @@
+{
+  "created_at": "2026-06-20T07:44:01.729473+00:00",
+  "plan": {
+    "engine": "kkrt",
+    "mode": "unbalanced",
+    "reason": "engine was explicitly selected",
+    "left_count": 264,
+    "right_count": 70168,
+    "asymmetry_ratio": 265.7878787878788,
+    "expected_security": "semi-honest or malicious depending on selected backend build/profile",
+    "caveats": []
+  },
+  "result": {
+    "engine": "secretflow-kkrt",
+    "role": "receiver",
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "host",
+      "--mount",
+      "type=bind,source=/home/jay/adaptive-psi-platform/runs/benchmark_all/secretflow_work_kkrt_receiver,target=/root/data",
+      "--cap-add=SYS_PTRACE",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--cap-add=NET_ADMIN",
+      "--privileged=true",
+      "secretflow-registry.cn-hangzhou.cr.aliyuncs.com/secretflow/psi-anolis8:latest",
+      "--config",
+      "/root/data/kkrt_receiver.json"
+    ],
+    "returncode": 0,
+    "wall_time_sec": 1.7013563290001912,
+    "peak_rss_mb": 22.969,
+    "bytes_sent": null,
+    "bytes_received": null,
+    "output_path": "/home/jay/adaptive-psi-platform/runs/benchmark_all/kkrt_party_b_20260620_154348.set",
+    "metadata": {},
+    "stdout_tail": " psi protocol=2, rank=1, inputs_size=3935\n[2026-06-20 15:44:01.551] [info] [bucket.cc:63] run psi bucket_idx=13, bucket_item_size=14 \n[2026-06-20 15:44:01.560] [info] [bucket.cc:50] psi protocol=2, rank=0, inputs_size=14\n[2026-06-20 15:44:01.560] [info] [bucket.cc:50] psi protocol=2, rank=1, inputs_size=3884\n[2026-06-20 15:44:01.560] [info] [bucket.cc:63] run psi bucket_idx=14, bucket_item_size=14 \n[2026-06-20 15:44:01.568] [info] [bucket.cc:50] psi protocol=2, rank=0, inputs_size=16\n[2026-06-20 15:44:01.568] [info] [bucket.cc:50] psi protocol=2, rank=1, inputs_size=3879\n[2026-06-20 15:44:01.568] [info] [bucket.cc:63] run psi bucket_idx=15, bucket_item_size=16 \n[2026-06-20 15:44:01.577] [info] [bucket.cc:50] psi protocol=2, rank=0, inputs_size=17\n[2026-06-20 15:44:01.577] [info] [bucket.cc:50] psi protocol=2, rank=1, inputs_size=3961\n[2026-06-20 15:44:01.577] [info] [bucket.cc:63] run psi bucket_idx=16, bucket_item_size=17 \n[2026-06-20 15:44:01.585] [info] [bucket.cc:50] psi protocol=2, rank=0, inputs_size=17\n[2026-06-20 15:44:01.585] [info] [bucket.cc:50] psi protocol=2, rank=1, inputs_size=3986\n[2026-06-20 15:44:01.585] [info] [bucket.cc:63] run psi bucket_idx=17, bucket_item_size=17 \n[2026-06-20 15:44:01.593] [info] [receiver.cc:158] [KkrtPsiReceiver::Online] end\n[2026-06-20 15:44:01.593] [info] [receiver.cc:163] [KkrtPsiReceiver::PostProcess] start\n[2026-06-20 15:44:01.593] [info] [receiver.cc:173] [KkrtPsiReceiver::PostProcess] end\n[2026-06-20 15:44:01.593] [info] [interface.cc:147] [AbstractPsiParty::Finalize] start\n[2026-06-20 15:44:01.593] [info] [interface.cc:155] [AbstractPsiParty::Finalize][Generate result] start\n[2026-06-20 15:44:01.594] [info] [key.cc:92] Executing sort scripts: tail -n +2 /tmp/BIA4CrC9DQDWCTBN/intersection_indices_ROLE_RECEIVER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/BIA4CrC9DQDWCTBN/sorted_intersection_indices_ROLE_RECEIVER.csv\n[2026-06-20 15:44:01.598] [info] [key.cc:94] Finished sort scripts: tail -n +2 /tmp/BIA4CrC9DQDWCTBN/intersection_indices_ROLE_RECEIVER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/BIA4CrC9DQDWCTBN/sorted_intersection_indices_ROLE_RECEIVER.csv, ret=0\n[2026-06-20 15:44:01.599] [info] [table_utils.cc:456] generate intersect part to /tmp/BIA4CrC9DQDWCTBN/receiver_BRDzDTDSBMAlBiDI_join_sorted_input.inter.csv\n[2026-06-20 15:44:01.600] [info] [table_utils.cc:91] reach end of stream of /tmp/BIA4CrC9DQDWCTBN/receiver_BRDzDTDSBMAlBiDI_join_sorted_input_key_info.csv, 264 lines\n[2026-06-20 15:44:01.600] [info] [table_utils.cc:120] read 264 lines from /tmp/BIA4CrC9DQDWCTBN/receiver_BRDzDTDSBMAlBiDI_join_sorted_input_key_info.csv\n[2026-06-20 15:44:01.600] [info] [table_utils.cc:513] inter_info: 48\n[2026-06-20 15:44:01.600] [info] [interface.cc:165] Join stat: { self_intersection_count: 48, peer_intersection_count: 48, original_count: 264, inter_unique_cnt: 48, join_intersection_count: 48 }\n[2026-06-20 15:44:01.625] [info] [join_processor.cc:284] start generate result file: /root/data/kkrt_party_b_20260620_154348.set, peer_except_cnt: 70120\n[2026-06-20 15:44:01.625] [info] [join_processor.cc:340] end generate result file: /root/data/kkrt_party_b_20260620_154348.set\n[2026-06-20 15:44:01.625] [info] [interface.cc:172] Peer table line: 70168\n[2026-06-20 15:44:01.626] [info] [interface.cc:183] [AbstractPsiParty::Finalize][Generate result] end\n[2026-06-20 15:44:01.626] [info] [interface.cc:190] [AbstractPsiParty::Finalize] end\n[2026-06-20 15:44:01.626] [info] [launch.cc:91] Trace has been written to /tmp/psi_AJCmDuDNAhDHAGBw.trace.\n[2026-06-20 15:44:01.626] [info] [resource_manager.cc:31] remove path: /tmp/BIA4CrC9DQDWCTBN\n[2026-06-20 15:44:01.629] [info] [main.cc:131] Report: {\"original_count\":\"264\",\"intersection_count\":\"48\",\"original_key_count\":\"264\",\"intersection_key_count\":\"48\"}\n[2026-06-20 15:44:01.629] [info] [main.cc:132] Thank you for trusting SecretFlow PSI Library.\n",
+    "stderr_tail": "I0620 15:44:00.226036     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1204] Server[yacl::link::transport::internal::ReceiverServiceImpl] is serving on port=1212.\nW0620 15:44:00.226069     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1210] Builtin services are disabled according to ServerOptions.has_builtin_services\n[248.576]       perfetto.cc:45899 Configured tracing session 1, #sources:1, duration:0 ms, #buffers:1, total buffer size:1024 KB, total sessions:1, uid:0 session name: \"\"\n[249.974]       perfetto.cc:47470 Tracing session 1 ended, total sessions:0\nI0620 15:44:01.629974     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1264] Server[yacl::link::transport::internal::ReceiverServiceImpl] is going to quit\n"
+  }
+}

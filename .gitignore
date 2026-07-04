@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vite
+
+# PSI task outputs
+runs/tasks/
+runs/temp/
+configs/runtime.yaml
+
+# Docker / build caches
+.cache/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# IDE
+.trae/
+
+# ── Third-party ──
+# Ignore everything under third_party/ except APSI pre-built binaries.
+third_party/*
+!third_party/APSI/
+third_party/APSI/*
+!third_party/APSI/build/
+third_party/APSI/build/*
+!third_party/APSI/build/bin/
+third_party/APSI/build/bin/*
+!third_party/APSI/build/bin/receiver_cli
+!third_party/APSI/build/bin/sender_cli
+!third_party/APSI/build/bin/pd_tool

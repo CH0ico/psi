@@ -1,0 +1,43 @@
+{
+  "created_at": "2026-06-20T07:49:54.176044+00:00",
+  "plan": {
+    "engine": "ecdh",
+    "mode": "unbalanced",
+    "reason": "engine was explicitly selected",
+    "left_count": 70168,
+    "right_count": 264,
+    "asymmetry_ratio": 265.7878787878788,
+    "expected_security": "semi-honest or malicious depending on selected backend build/profile",
+    "caveats": []
+  },
+  "result": {
+    "engine": "secretflow-ecdh",
+    "role": "sender",
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "host",
+      "--mount",
+      "type=bind,source=/home/jay/adaptive-psi-platform/runs/benchmark_all/secretflow_work_ecdh_sender,target=/root/data",
+      "--cap-add=SYS_PTRACE",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--cap-add=NET_ADMIN",
+      "--privileged=true",
+      "secretflow-registry.cn-hangzhou.cr.aliyuncs.com/secretflow/psi-anolis8:latest",
+      "--config",
+      "/root/data/ecdh_sender.json"
+    ],
+    "returncode": 0,
+    "wall_time_sec": 10.600259507000374,
+    "peak_rss_mb": 22.344,
+    "bytes_sent": null,
+    "bytes_received": null,
+    "output_path": "/home/jay/adaptive-psi-platform/runs/benchmark_all/ecdh_party_a_20260620_154945.set",
+    "metadata": {},
+    "stdout_tail": "DfAEDIDTDf_join_sorted_input_key_info.csv\n[2026-06-20 15:49:53.561] [info] [table_utils.cc:91] reach end of stream of /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv, 4632 lines\n[2026-06-20 15:49:53.561] [info] [table_utils.cc:120] read 4632 lines from /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv\n[2026-06-20 15:49:53.590] [info] [table_utils.cc:91] reach end of stream of /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv, 0 lines\n[2026-06-20 15:49:53.590] [info] [table_utils.cc:120] read 0 lines from /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv\n[2026-06-20 15:49:53.590] [info] [ecdh_psi.cc:125] MaskSelf:sender --finished, batch_count=2, self_item_count=70168\n[2026-06-20 15:49:53.590] [info] [ecdh_psi.cc:492] ID sender: MaskSelf finished.\n[2026-06-20 15:49:53.980] [info] [ecdh_psi.cc:265] RecvDualMaskedSelf:sender recv last batch finished, batch_count=2\n[2026-06-20 15:49:53.980] [info] [ecdh_psi.cc:502] ID sender: RecvDualMaskedSelf finished.\n[2026-06-20 15:49:53.980] [info] [sender.cc:120] [EcdhPsiSender::Online] end\n[2026-06-20 15:49:53.980] [info] [sender.cc:125] [EcdhPsiSender::PostProcess] start\n[2026-06-20 15:49:54.006] [info] [sender.cc:142] [EcdhPsiSender::PostProcess] end\n[2026-06-20 15:49:54.006] [info] [interface.cc:147] [AbstractPsiParty::Finalize] start\n[2026-06-20 15:49:54.006] [info] [interface.cc:155] [AbstractPsiParty::Finalize][Generate result] start\n[2026-06-20 15:49:54.007] [info] [key.cc:92] Executing sort scripts: tail -n +2 /tmp/DtAbCgD3CbBcA5Cd/intersection_indices_ROLE_SENDER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/DtAbCgD3CbBcA5Cd/sorted_intersection_indices_ROLE_SENDER.csv\n[2026-06-20 15:49:54.012] [info] [key.cc:94] Finished sort scripts: tail -n +2 /tmp/DtAbCgD3CbBcA5Cd/intersection_indices_ROLE_SENDER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/DtAbCgD3CbBcA5Cd/sorted_intersection_indices_ROLE_SENDER.csv, ret=0\n[2026-06-20 15:49:54.012] [info] [table_utils.cc:456] generate intersect part to /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input.inter.csv\n[2026-06-20 15:49:54.030] [info] [table_utils.cc:120] read 65536 lines from /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv\n[2026-06-20 15:49:54.032] [info] [table_utils.cc:513] inter_info: 46\n[2026-06-20 15:49:54.034] [info] [table_utils.cc:91] reach end of stream of /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv, 4632 lines\n[2026-06-20 15:49:54.034] [info] [table_utils.cc:120] read 4632 lines from /tmp/DtAbCgD3CbBcA5Cd/sender_BoAvDHDfAEDIDTDf_join_sorted_input_key_info.csv\n[2026-06-20 15:49:54.034] [info] [interface.cc:165] Join stat: { self_intersection_count: 48, peer_intersection_count: 48, original_count: 70168, inter_unique_cnt: 48, join_intersection_count: 48 }\n[2026-06-20 15:49:54.034] [info] [join_processor.cc:284] start generate result file: /root/data/ecdh_party_a_20260620_154945.set, peer_except_cnt: 216\n[2026-06-20 15:49:54.034] [info] [join_processor.cc:340] end generate result file: /root/data/ecdh_party_a_20260620_154945.set\n[2026-06-20 15:49:54.034] [info] [interface.cc:172] Peer table line: 264\n[2026-06-20 15:49:54.035] [info] [interface.cc:183] [AbstractPsiParty::Finalize][Generate result] end\n[2026-06-20 15:49:54.035] [info] [interface.cc:190] [AbstractPsiParty::Finalize] end\n[2026-06-20 15:49:54.036] [info] [launch.cc:91] Trace has been written to /tmp/psi_ChCFB3ANDHAoBLAJ.trace.\n[2026-06-20 15:49:54.038] [info] [resource_manager.cc:31] remove path: /tmp/DtAbCgD3CbBcA5Cd\n[2026-06-20 15:49:54.039] [info] [main.cc:131] Report: {\"original_count\":\"70168\",\"intersection_count\":\"48\",\"original_key_count\":\"70168\",\"intersection_key_count\":\"48\"}\n[2026-06-20 15:49:54.039] [info] [main.cc:132] Thank you for trusting SecretFlow PSI Library.\n",
+    "stderr_tail": "I0620 15:49:46.212714     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1204] Server[yacl::link::transport::internal::ReceiverServiceImpl] is serving on port=1312.\nW0620 15:49:46.212745     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1210] Builtin services are disabled according to ServerOptions.has_builtin_services\n[622.293]       perfetto.cc:45899 Configured tracing session 1, #sources:1, duration:0 ms, #buffers:1, total buffer size:1024 KB, total sessions:1, uid:0 session name: \"\"\nI0620 15:49:46.326858    10 4294972928 external/com_github_brpc_brpc/src/brpc/socket.cpp:2566] Checking Socket{id=0 addr=127.0.0.1:1212} (0x5ca7386e1dc0)\nI0620 15:49:49.334988    30 4294972929 external/com_github_brpc_brpc/src/brpc/socket.cpp:2626] Revived Socket{id=0 addr=127.0.0.1:1212} (0x5ca7386e1dc0) (Connectable)\n[632.410]       perfetto.cc:47470 Tracing session 1 ended, total sessions:0\nI0620 15:49:54.039671     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1264] Server[yacl::link::transport::internal::ReceiverServiceImpl] is going to quit\n"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "created_at": "2026-06-20T07:49:54.167419+00:00",
+  "plan": {
+    "engine": "ecdh",
+    "mode": "unbalanced",
+    "reason": "engine was explicitly selected",
+    "left_count": 264,
+    "right_count": 70168,
+    "asymmetry_ratio": 265.7878787878788,
+    "expected_security": "semi-honest or malicious depending on selected backend build/profile",
+    "caveats": []
+  },
+  "result": {
+    "engine": "secretflow-ecdh",
+    "role": "receiver",
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "host",
+      "--mount",
+      "type=bind,source=/home/jay/adaptive-psi-platform/runs/benchmark_all/secretflow_work_ecdh_receiver,target=/root/data",
+      "--cap-add=SYS_PTRACE",
+      "--security-opt",
+      "seccomp=unconfined",
+      "--cap-add=NET_ADMIN",
+      "--privileged=true",
+      "secretflow-registry.cn-hangzhou.cr.aliyuncs.com/secretflow/psi-anolis8:latest",
+      "--config",
+      "/root/data/ecdh_receiver.json"
+    ],
+    "returncode": 0,
+    "wall_time_sec": 7.782719795999583,
+    "peak_rss_mb": 22.812,
+    "bytes_sent": null,
+    "bytes_received": null,
+    "output_path": "/home/jay/adaptive-psi-platform/runs/benchmark_all/ecdh_party_b_20260620_154945.set",
+    "metadata": {},
+    "stdout_tail": "tmp/CRCLAtAgA5AmCKAj/receiver_D-ASCqACCxC5D7AL_join_sorted_input_key_info.csv\n[2026-06-20 15:49:53.177] [info] [ecdh_psi.cc:125] MaskSelf:receiver --finished, batch_count=1, self_item_count=264\n[2026-06-20 15:49:53.177] [info] [ecdh_psi.cc:492] ID receiver: MaskSelf finished.\n[2026-06-20 15:49:53.181] [info] [ecdh_psi.cc:265] RecvDualMaskedSelf:receiver recv last batch finished, batch_count=1\n[2026-06-20 15:49:53.181] [info] [ecdh_psi.cc:502] ID receiver: RecvDualMaskedSelf finished.\n[2026-06-20 15:49:53.947] [info] [ecdh_psi.cc:204] SendDualMaskedItems to peer: all, batch=0, begin...\n[2026-06-20 15:49:53.948] [info] [ecdh_psi.cc:210] SendDualMaskedItems to peer: all, batch=0, end...\n[2026-06-20 15:49:53.978] [info] [ecdh_psi.cc:210] SendDualMaskedItems to peer: all, batch=1, end...\n[2026-06-20 15:49:53.979] [info] [ecdh_psi.cc:210] SendDualMaskedItems to peer: all, batch=2, end...\n[2026-06-20 15:49:53.979] [info] [ecdh_psi.cc:213] SendDualMaskedItems to peer: all, batch_count=2, finished.\n[2026-06-20 15:49:53.979] [info] [ecdh_psi.cc:220] MaskPeer:receiver --finished, batch_count=2, peer_item_count=70168\n[2026-06-20 15:49:53.979] [info] [ecdh_psi.cc:497] ID receiver: MaskPeer finished.\n[2026-06-20 15:49:53.981] [info] [receiver.cc:120] [EcdhPsiReceiver::Online] end\n[2026-06-20 15:49:53.981] [info] [receiver.cc:125] [EcdhPsiReceiver::PostProcess] start\n[2026-06-20 15:49:54.006] [info] [receiver.cc:142] [EcdhPsiReceiver::PostProcess] end\n[2026-06-20 15:49:54.006] [info] [interface.cc:147] [AbstractPsiParty::Finalize] start\n[2026-06-20 15:49:54.006] [info] [interface.cc:155] [AbstractPsiParty::Finalize][Generate result] start\n[2026-06-20 15:49:54.006] [info] [key.cc:92] Executing sort scripts: tail -n +2 /tmp/CRCLAtAgA5AmCKAj/intersection_indices_ROLE_RECEIVER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/CRCLAtAgA5AmCKAj/sorted_intersection_indices_ROLE_RECEIVER.csv\n[2026-06-20 15:49:54.011] [info] [key.cc:94] Finished sort scripts: tail -n +2 /tmp/CRCLAtAgA5AmCKAj/intersection_indices_ROLE_RECEIVER.csv | LC_ALL=C sort -n --parallel=20 --buffer-size=1G --stable --field-separator=, --key=1,1  >>/tmp/CRCLAtAgA5AmCKAj/sorted_intersection_indices_ROLE_RECEIVER.csv, ret=0\n[2026-06-20 15:49:54.011] [info] [table_utils.cc:456] generate intersect part to /tmp/CRCLAtAgA5AmCKAj/receiver_D-ASCqACCxC5D7AL_join_sorted_input.inter.csv\n[2026-06-20 15:49:54.012] [info] [table_utils.cc:91] reach end of stream of /tmp/CRCLAtAgA5AmCKAj/receiver_D-ASCqACCxC5D7AL_join_sorted_input_key_info.csv, 264 lines\n[2026-06-20 15:49:54.012] [info] [table_utils.cc:120] read 264 lines from /tmp/CRCLAtAgA5AmCKAj/receiver_D-ASCqACCxC5D7AL_join_sorted_input_key_info.csv\n[2026-06-20 15:49:54.012] [info] [table_utils.cc:513] inter_info: 48\n[2026-06-20 15:49:54.012] [info] [interface.cc:165] Join stat: { self_intersection_count: 48, peer_intersection_count: 48, original_count: 264, inter_unique_cnt: 48, join_intersection_count: 48 }\n[2026-06-20 15:49:54.035] [info] [join_processor.cc:284] start generate result file: /root/data/ecdh_party_b_20260620_154945.set, peer_except_cnt: 70120\n[2026-06-20 15:49:54.035] [info] [join_processor.cc:340] end generate result file: /root/data/ecdh_party_b_20260620_154945.set\n[2026-06-20 15:49:54.035] [info] [interface.cc:172] Peer table line: 70168\n[2026-06-20 15:49:54.035] [info] [interface.cc:183] [AbstractPsiParty::Finalize][Generate result] end\n[2026-06-20 15:49:54.035] [info] [interface.cc:190] [AbstractPsiParty::Finalize] end\n[2026-06-20 15:49:54.036] [info] [launch.cc:91] Trace has been written to /tmp/psi_DwDSC-AjB7AKBgAo.trace.\n[2026-06-20 15:49:54.038] [info] [resource_manager.cc:31] remove path: /tmp/CRCLAtAgA5AmCKAj\n[2026-06-20 15:49:54.039] [info] [main.cc:131] Report: {\"original_count\":\"264\",\"intersection_count\":\"48\",\"original_key_count\":\"264\",\"intersection_key_count\":\"48\"}\n[2026-06-20 15:49:54.039] [info] [main.cc:132] Thank you for trusting SecretFlow PSI Library.\n",
+    "stderr_tail": "I0620 15:49:48.873023     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1204] Server[yacl::link::transport::internal::ReceiverServiceImpl] is serving on port=1212.\nW0620 15:49:48.873054     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1210] Builtin services are disabled according to ServerOptions.has_builtin_services\n[624.951]       perfetto.cc:45899 Configured tracing session 1, #sources:1, duration:0 ms, #buffers:1, total buffer size:1024 KB, total sessions:1, uid:0 session name: \"\"\n[632.410]       perfetto.cc:47470 Tracing session 1 ended, total sessions:0\nI0620 15:49:54.039671     1     0 external/com_github_brpc_brpc/src/brpc/server.cpp:1264] Server[yacl::link::transport::internal::ReceiverServiceImpl] is going to quit\n"
+  }
+}

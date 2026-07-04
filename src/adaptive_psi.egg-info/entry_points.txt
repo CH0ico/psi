@@ -1,0 +1,2 @@
+[console_scripts]
+adaptive-psi = adaptive_psi.cli:app

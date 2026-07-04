@@ -1,0 +1,108 @@
+# Adaptive PSI runtime configuration.
+# External C++ protocols are invoked through command templates so the orchestrator can
+# survive minor CLI differences across builds/forks.
+
+router:
+  balanced_ratio: 8.0
+  unbalanced_ratio: 16.0
+  apsi_small_side_max: 200000
+  openmined_demo_max: 50000
+  prefer_volepsi_above: 10000
+  default_security: "backend dependent; use volepsi/APSI security profile in final report"
+
+volepsi:
+  binary:
+    # Prefer env var, e.g. export VOLEPSI_FRONTEND=/opt/volepsi/out/build/linux/frontend
+    env_var: VOLEPSI_FRONTEND
+    path: null
+    working_dir: null
+  # Adjust these templates after running `frontend --help` on your build.
+  # Placeholders: {binary} {role} {input} {output} {host} {port} {threads} {log_file} {extra_args}
+  sender_template:
+    - "{binary}"
+    - "-r"
+    - "0"
+    - "-in"
+    - "{input}"
+    - "-out"
+    - "{output}"
+    - "-ip"
+    - "{host}:{port}"
+    - "-t"
+    - "{threads}"
+    - "{extra_args}"
+  receiver_template:
+    - "{binary}"
+    - "-r"
+    - "1"
+    - "-in"
+    - "{input}"
+    - "-out"
+    - "{output}"
+    - "-ip"
+    - "{host}:{port}"
+    - "-t"
+    - "{threads}"
+    - "{extra_args}"
+  extra_args: ""
+
+apsi:
+  sender_binary:
+    # Usually APSI build emits a sender CLI; set the exact path here or in APSI_SENDER.
+    env_var: APSI_SENDER
+    path: null
+    working_dir: null
+  receiver_binary:
+    env_var: APSI_RECEIVER
+    path: null
+    working_dir: null
+  params_file: "configs/apsi_params/query_2048.json"
+  sender_template:
+    - "{binary}"
+    - "-d"
+    - "{db_file}"
+    - "-p"
+    - "{params_file}"
+    - "--port"
+    - "{port}"
+    - "-t"
+    - "{threads}"
+    - "-l"
+    - "warning"
+    - "{extra_args}"
+  receiver_template:
+    - "{binary}"
+    - "-q"
+    - "{query_file}"
+    - "-o"
+    - "{output}"
+    - "-a"
+    - "{host}"
+    - "--port"
+    - "{port}"
+    - "-t"
+    - "{threads}"
+    - "-l"
+    - "warning"
+    - "{extra_args}"
+  extra_args: ""
+
+openmined:
+  enabled: false
+  reveal_intersection: true
+  fpr: 1.0e-9
+
+secretflow:
+  binary:
+    # Local build produced by scripts/build_secretflow_psi.sh.
+    env_var: SECRETFLOW_PSI_BIN
+    path: "third_party/psi/bin/psi"
+    working_dir: null
+  backend: "auto"  # auto prefers local; alternatives: local, docker
+  docker_image: "secretflow-registry.cn-hangzhou.cr.aliyuncs.com/secretflow/psi-anolis8:latest"
+  default_protocol: "ecdh"  # Options: ecdh, kkrt, rr22
+  sender_port_offset: 100
+  broadcast_result: true
+  extra_docker_args: []
+
+allow_insecure_local: false
