@@ -129,8 +129,8 @@ export default function TaskDetail() {
   if (taskLoading && !currentTask) {
     return (
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="h-8 w-48 bg-slate-800 rounded-lg animate-pulse" />
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
+        <div className="h-8 w-48 bg-surface-hover rounded-lg animate-pulse" />
+        <div className="rounded-xl bg-surface-alt border border-line p-6">
           <TimelineSkeleton steps={4} />
         </div>
       </div>
@@ -157,7 +157,7 @@ export default function TaskDetail() {
   if (!currentTask) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-8">
+        <div className="rounded-xl bg-surface-alt border border-line p-8">
           <Empty message="任务不存在" />
         </div>
       </div>
@@ -184,34 +184,34 @@ export default function TaskDetail() {
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-300 transition-colors"
+        className="flex items-center gap-2 text-sm text-content-muted hover:text-content transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
         返回
       </button>
 
       {/* Task Header */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
+      <div className="rounded-xl bg-surface-alt border border-line p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-100 tracking-tight">
+            <h1 className="text-xl font-bold text-content tracking-tight">
               {taskId}
             </h1>
             <div className="flex items-center gap-3 mt-2">
               <StatusBadge status={status} />
               {operation && (
-                <span className="text-sm text-slate-400 font-mono">
+                <span className="text-sm text-content-secondary font-mono">
                   {OPERATION_LABELS[operation] || operation}
                 </span>
               )}
               {engine && (
-                <span className="text-sm text-slate-500 font-mono">{engine}</span>
+                <span className="text-sm text-content-muted font-mono">{engine}</span>
               )}
               {recommendationReason && (
-                <span className="text-sm text-slate-500">{recommendationReason}</span>
+                <span className="text-sm text-content-muted">{recommendationReason}</span>
               )}
               {duration != null && (
-                <span className="flex items-center gap-1 text-sm text-slate-500">
+                <span className="flex items-center gap-1 text-sm text-content-muted">
                   <Clock className="h-3.5 w-3.5" />
                   {formatDuration(duration)}
                 </span>
@@ -221,14 +221,14 @@ export default function TaskDetail() {
           <div className="flex items-center gap-2">
             <button
               onClick={loadTask}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition-all text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-hover border border-line-subtle text-content-secondary hover:text-content transition-all text-sm"
             >
               <RefreshCw className="h-4 w-4" />
               刷新
             </button>
             <button
               onClick={() => setConfirmDelete(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 hover:text-red-400 hover:border-red-800 transition-all text-sm"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-hover border border-line-subtle text-content-muted hover:text-red-400 hover:border-red-800 transition-all text-sm"
             >
               <Trash2 className="h-4 w-4" />
               删除
@@ -238,29 +238,29 @@ export default function TaskDetail() {
 
         {/* Data sizes */}
         {(leftSize != null || rightSize != null) && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6 pt-4 border-t border-slate-800">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6 pt-4 border-t border-line">
             <div>
-              <p className="text-xs text-slate-500">左方数据</p>
-              <p className="text-sm font-mono text-slate-300">{leftSize ?? '--'} 条</p>
+              <p className="text-xs text-content-muted">左方数据</p>
+              <p className="text-sm font-mono text-content">{leftSize ?? '--'} 条</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">右方数据</p>
-              <p className="text-sm font-mono text-slate-300">{rightSize ?? '--'} 条</p>
+              <p className="text-xs text-content-muted">右方数据</p>
+              <p className="text-sm font-mono text-content">{rightSize ?? '--'} 条</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">交集大小</p>
+              <p className="text-xs text-content-muted">交集大小</p>
               <p className="text-sm font-mono text-emerald-400">
                 {intersectionSize != null ? `${intersectionSize} 条` : '--'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">并集大小</p>
+              <p className="text-xs text-content-muted">并集大小</p>
               <p className="text-sm font-mono text-sky-400">
                 {unionSize != null ? `${unionSize} 条` : '--'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">匹配数量</p>
+              <p className="text-xs text-content-muted">匹配数量</p>
               <p className="text-sm font-mono text-amber-400">
                 {matchSize != null ? `${matchSize} 条` : '--'}
               </p>
@@ -271,8 +271,8 @@ export default function TaskDetail() {
 
       {/* Timing Breakdown */}
       {timing && (
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
-          <h2 className="text-sm font-semibold text-slate-300 mb-4 tracking-tight">
+        <div className="rounded-xl bg-surface-alt border border-line p-6">
+          <h2 className="text-sm font-semibold text-content mb-4 tracking-tight">
             耗时明细
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -283,17 +283,17 @@ export default function TaskDetail() {
                 <p className="text-lg font-mono text-emerald-300 mt-1">
                   {formatDuration(timing.protocol)}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">引擎实际 PSI 协议耗时</p>
+                <p className="text-xs text-content-muted mt-1">引擎实际 PSI 协议耗时</p>
               </div>
             )}
             {/* Total time */}
             {duration != null && (
-              <div className="rounded-lg bg-slate-800/50 border border-slate-700 p-4">
-                <p className="text-xs text-slate-400 font-medium">总耗时</p>
-                <p className="text-lg font-mono text-slate-300 mt-1">
+              <div className="rounded-lg bg-surface-hover border border-line-subtle p-4">
+                <p className="text-xs text-content-secondary font-medium">总耗时</p>
+                <p className="text-lg font-mono text-content mt-1">
                   {formatDuration(duration)}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">任务开始到完成</p>
+                <p className="text-xs text-content-muted mt-1">任务开始到完成</p>
               </div>
             )}
           </div>
@@ -317,17 +317,17 @@ export default function TaskDetail() {
           </div>
           {/* Network I/O */}
           {(timing.bytes_sent != null || timing.bytes_received != null) && (
-            <div className="flex items-center gap-6 mt-4 pt-4 border-t border-slate-800">
+            <div className="flex items-center gap-6 mt-4 pt-4 border-t border-line">
               {timing.bytes_sent != null && (
                 <div>
-                  <p className="text-xs text-slate-500">发送</p>
-                  <p className="text-sm font-mono text-slate-300">{formatBytes(timing.bytes_sent)}</p>
+                  <p className="text-xs text-content-muted">发送</p>
+                  <p className="text-sm font-mono text-content">{formatBytes(timing.bytes_sent)}</p>
                 </div>
               )}
               {timing.bytes_received != null && (
                 <div>
-                  <p className="text-xs text-slate-500">接收</p>
-                  <p className="text-sm font-mono text-slate-300">{formatBytes(timing.bytes_received)}</p>
+                  <p className="text-xs text-content-muted">接收</p>
+                  <p className="text-sm font-mono text-content">{formatBytes(timing.bytes_received)}</p>
                 </div>
               )}
             </div>
@@ -336,8 +336,8 @@ export default function TaskDetail() {
       )}
 
       {/* Execution Timeline */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
-        <h2 className="text-sm font-semibold text-slate-300 mb-6 tracking-tight">
+      <div className="rounded-xl bg-surface-alt border border-line p-6">
+        <h2 className="text-sm font-semibold text-content mb-6 tracking-tight">
           执行时间线
         </h2>
         {stages.length === 0 ? (
@@ -345,7 +345,7 @@ export default function TaskDetail() {
         ) : (
           <div className="relative pl-8">
             {/* Vertical line */}
-            <div className="absolute left-[0.4375rem] top-2 bottom-2 w-px bg-slate-800" />
+            <div className="absolute left-[0.4375rem] top-2 bottom-2 w-px bg-surface-hover" />
 
             <div className="space-y-4">
               {STAGE_ORDER.map((stageName) => {
@@ -365,7 +365,7 @@ export default function TaskDetail() {
                             ? 'border-sky-400 bg-sky-400/20'
                             : stageStatus === 'failed'
                               ? 'border-red-400 bg-red-400/20'
-                              : 'border-slate-700 bg-slate-900',
+                              : 'border-line-subtle bg-surface-alt',
                       )}
                     >
                       {(stageStatus === 'completed' || stageStatus === 'done') && (
@@ -384,18 +384,18 @@ export default function TaskDetail() {
                         className={cn(
                           'text-sm font-medium',
                           stageStatus === 'completed' || stageStatus === 'done'
-                            ? 'text-slate-200'
+                            ? 'text-content'
                             : stageStatus === 'running'
                               ? 'text-sky-400'
                               : stageStatus === 'failed'
                                 ? 'text-red-400'
-                                : 'text-slate-600',
+                                : 'text-content-muted',
                         )}
                       >
                         {label}
                       </span>
                       {stageDuration != null && (
-                        <span className="text-xs text-slate-600 font-mono">
+                        <span className="text-xs text-content-muted font-mono">
                           {formatDuration(stageDuration)}
                         </span>
                       )}
@@ -421,15 +421,15 @@ export default function TaskDetail() {
       )}
 
       {/* Log Output */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
+      <div className="rounded-xl bg-surface-alt border border-line p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-slate-300 tracking-tight">
+          <h2 className="text-sm font-semibold text-content tracking-tight">
             执行日志
           </h2>
           <button
             onClick={loadLog}
             disabled={logLoading}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-xs transition-all"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-hover border border-line-subtle text-content-secondary hover:text-content text-xs transition-all"
           >
             <RefreshCw className={cn('h-3 w-3', logLoading && 'animate-spin')} />
             刷新日志
@@ -438,22 +438,22 @@ export default function TaskDetail() {
         {logLoading && log === null ? (
           <div className="animate-pulse space-y-2">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-4 bg-slate-800 rounded w-full" />
+              <div key={i} className="h-4 bg-surface-hover rounded w-full" />
             ))}
           </div>
         ) : log ? (
-          <pre className="text-xs font-mono text-slate-400 bg-slate-950 rounded-lg p-4 overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+          <pre className="text-xs font-mono text-content-secondary bg-surface rounded-lg p-4 overflow-x-auto max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed">
             {log}
           </pre>
         ) : (
-          <p className="text-sm text-slate-600">暂无日志</p>
+          <p className="text-sm text-content-muted">暂无日志</p>
         )}
       </div>
 
       {/* Output Files */}
       {currentTask.outputFiles && currentTask.outputFiles.length > 0 && (
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
-          <h2 className="text-sm font-semibold text-slate-300 mb-4 tracking-tight">
+        <div className="rounded-xl bg-surface-alt border border-line p-6">
+          <h2 className="text-sm font-semibold text-content mb-4 tracking-tight">
             产物文件
           </h2>
           <div className="space-y-2">
@@ -462,7 +462,7 @@ export default function TaskDetail() {
               return (
                 <div
                   key={file.path}
-                  className="flex items-center justify-between px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-700 hover:border-slate-600 transition-all group"
+                  className="flex items-center justify-between px-4 py-3 rounded-lg bg-surface-hover border border-line-subtle hover:border-line-subtle/80 transition-all group"
                 >
                   <div className="flex items-center gap-3">
                     {isJson ? (
@@ -470,11 +470,11 @@ export default function TaskDetail() {
                     ) : (
                       <FileText className="h-4 w-4 text-sky-500" />
                     )}
-                    <span className="text-sm font-mono text-slate-300">
+                    <span className="text-sm font-mono text-content">
                       {file.name}
                     </span>
                     {file.size != null && (
-                      <span className="text-xs text-slate-600">
+                      <span className="text-xs text-content-muted">
                         {(file.size / 1024).toFixed(1)} KB
                       </span>
                     )}
@@ -483,7 +483,7 @@ export default function TaskDetail() {
                     <button
                       onClick={() => handlePreview(file.name)}
                       disabled={previewLoading}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs text-slate-400 hover:text-emerald-400 hover:bg-emerald-400/10 transition-all"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs text-content-secondary hover:text-emerald-400 hover:bg-emerald-400/10 transition-all"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       预览
@@ -492,7 +492,7 @@ export default function TaskDetail() {
                       href={`/api/tasks/${taskId}/files/${file.name}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs text-slate-400 hover:text-sky-400 hover:bg-sky-400/10 transition-all"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded text-xs text-content-secondary hover:text-sky-400 hover:bg-sky-400/10 transition-all"
                     >
                       <Download className="h-3.5 w-3.5" />
                       下载
@@ -508,35 +508,35 @@ export default function TaskDetail() {
       {/* File Preview Modal */}
       {previewFile && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="rounded-xl bg-slate-900 border border-slate-800 w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+          <div className="rounded-xl bg-surface-alt border border-line w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line">
               <div className="flex items-center gap-3">
                 {previewFile.contentType === 'json' ? (
                   <FileJson className="h-5 w-5 text-amber-500" />
                 ) : (
                   <FileText className="h-5 w-5 text-sky-500" />
                 )}
-                <h3 className="text-sm font-semibold text-slate-200">
+                <h3 className="text-sm font-semibold text-content">
                   {previewFile.filename}
                 </h3>
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-content-muted">
                   {(previewFile.size / 1024).toFixed(1)} KB
                 </span>
               </div>
               <button
                 onClick={() => setPreviewFile(null)}
-                className="text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-content-muted hover:text-content transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-auto p-6">
               {previewFile.contentType === 'json' ? (
-                <pre className="text-xs font-mono text-slate-300 leading-relaxed whitespace-pre-wrap">
+                <pre className="text-xs font-mono text-content leading-relaxed whitespace-pre-wrap">
                   {JSON.stringify(previewFile.content, null, 2)}
                 </pre>
               ) : (
-                <pre className="text-xs font-mono text-slate-300 leading-relaxed whitespace-pre-wrap">
+                <pre className="text-xs font-mono text-content leading-relaxed whitespace-pre-wrap">
                   {previewFile.raw}
                 </pre>
               )}
@@ -548,24 +548,24 @@ export default function TaskDetail() {
       {/* Delete Confirmation Modal */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="rounded-xl bg-slate-900 border border-slate-800 p-6 w-full max-w-md shadow-2xl">
+          <div className="rounded-xl bg-surface-alt border border-line p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-slate-200">确认删除</h3>
+              <h3 className="text-lg font-semibold text-content">确认删除</h3>
               <button
                 onClick={() => setConfirmDelete(false)}
-                className="text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-content-muted hover:text-content transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-sm text-slate-400 mb-2">
+            <p className="text-sm text-content-secondary mb-2">
               确定要删除此任务吗？
             </p>
             <p className="text-xs text-red-400/70 mb-6">此操作不可撤销，任务数据和产物将被永久删除。</p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setConfirmDelete(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 text-sm transition-all"
+                className="px-4 py-2 rounded-lg bg-surface-hover border border-line-subtle text-content-secondary hover:text-content text-sm transition-all"
               >
                 取消
               </button>
@@ -587,8 +587,8 @@ export default function TaskDetail() {
 function TimingRow({ label, ms }: { label: string; ms: number }) {
   return (
     <div className="flex items-center justify-between py-1">
-      <span className="text-xs text-slate-500">{label}</span>
-      <span className="text-xs font-mono text-slate-400">{formatDuration(ms)}</span>
+      <span className="text-xs text-content-muted">{label}</span>
+      <span className="text-xs font-mono text-content-secondary">{formatDuration(ms)}</span>
     </div>
   );
 }

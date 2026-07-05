@@ -11,6 +11,7 @@ import {
   Cpu,
   Network,
   GitMerge,
+  Loader2,
 } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import { cn } from '@/lib/utils';
@@ -43,7 +44,7 @@ const engineAccentStyles: Record<string, string> = {
   emerald: 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-400/60',
   sky: 'border-sky-500/40 bg-sky-500/5 hover:border-sky-400/60',
   amber: 'border-amber-500/40 bg-amber-500/5 hover:border-amber-400/60',
-  slate: 'border-slate-700 bg-slate-800/30 hover:border-slate-600',
+  slate: 'border-line-subtle bg-surface-hover/30 hover:border-line-subtle/80',
   violet: 'border-violet-500/40 bg-violet-500/5 hover:border-violet-400/60',
   rose: 'border-rose-500/40 bg-rose-500/5 hover:border-rose-400/60',
   teal: 'border-teal-500/40 bg-teal-500/5 hover:border-teal-400/60',
@@ -70,8 +71,13 @@ export default function TaskCreate() {
   const [leftFile, setLeftFile] = useState('');
   const [rightFile, setRightFile] = useState('');
   const [keyColumnInput, setKeyColumnInput] = useState('');
-  const [keyColumns, setKeyColumns] = useState<string[]>([]);
+  const [availableColumns, setAvailableColumns] = useState<string[]>([]);
+  const [checkedColumns, setCheckedColumns] = useState<Set<string>>(new Set());
+  const [columnsLoading, setColumnsLoading] = useState(false);
+  const [columnsError, setColumnsError] = useState<string | null>(null);
   const [labelColumn, setLabelColumn] = useState('');
+
+  const keyColumns = [...checkedColumns];
 
   // Step 2: Protocol config
   const [operation, setOperation] = useState<string>('intersect');
@@ -83,29 +89,40 @@ export default function TaskCreate() {
   const [port, setPort] = useState('12345');
   const [autoPeer, setAutoPeer] = useState(true);
 
-  const addKeyColumn = () => {
-    const trimmed = keyColumnInput.trim();
-    if (trimmed && !keyColumns.includes(trimmed)) {
-      setKeyColumns([...keyColumns, trimmed]);
-      setKeyColumnInput('');
-    }
-  };
-
-  const removeKeyColumn = (col: string) => {
-    setKeyColumns(keyColumns.filter((c) => c !== col));
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addKeyColumn();
+  const handleDetectColumns = async (filePath: string) => {
+    if (!filePath.trim()) return;
+    setColumnsLoading(true);
+    setColumnsError(null);
+    try {
+      const res = await fetch(`/api/files/columns?path=${encodeURIComponent(filePath.trim())}`);
+      const data = await res.json();
+      if (data.success && data.columns && data.columns.length > 0) {
+        const cols = data.columns as string[];
+        setAvailableColumns(cols);
+        setCheckedColumns((prev) => {
+          const next = new Set(cols);
+          // Preserve manually added columns not in the detected list
+          for (const col of prev) {
+            if (!next.has(col)) next.add(col);
+          }
+          return next;
+        });
+      } else {
+        setColumnsError(data.error || 'No columns detected');
+        setAvailableColumns([]);
+      }
+    } catch (err) {
+      setColumnsError((err as Error).message || 'Failed to detect columns');
+      setAvailableColumns([]);
+    } finally {
+      setColumnsLoading(false);
     }
   };
 
   const useExampleData = () => {
     setLeftFile('examples/left.csv');
     setRightFile('examples/right.csv');
-    setKeyColumns(['id']);
+    setCheckedColumns(new Set(['id']));
   };
 
   // Auto-select APSI engine for Match operation
@@ -121,7 +138,7 @@ export default function TaskCreate() {
   }, [operation, matchAutoEngine]);
 
   const canNext = () => {
-    if (step === 1) return leftFile && rightFile && keyColumns.length > 0;
+    if (step === 1) return leftFile && rightFile && checkedColumns.size > 0;
     if (step === 2) return true;
     return false;
   };
@@ -133,7 +150,7 @@ export default function TaskCreate() {
       const req: CreateTaskRequest = {
         leftFile,
         rightFile,
-        keyColumns,
+        keyColumns: [...checkedColumns],
         operation: operation as CreateTaskRequest['operation'],
         engine: engine as CreateTaskRequest['engine'],
         role,
@@ -192,7 +209,7 @@ export default function TaskCreate() {
       {/* Data Files */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+          <label className="text-sm font-medium text-content-secondary flex items-center gap-2">
             <FileText className="h-4 w-4 text-sky-400" />
             左方数据文件路径
           </label>
@@ -200,12 +217,15 @@ export default function TaskCreate() {
             type="text"
             value={leftFile}
             onChange={(e) => setLeftFile(e.target.value)}
+            onBlur={(e) => {
+              if (e.target.value.trim()) handleDetectColumns(e.target.value);
+            }}
             placeholder="e.g. examples/left.csv"
-            className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-surface-deep border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+          <label className="text-sm font-medium text-content-secondary flex items-center gap-2">
             <FileText className="h-4 w-4 text-amber-400" />
             右方数据文件路径
           </label>
@@ -213,8 +233,11 @@ export default function TaskCreate() {
             type="text"
             value={rightFile}
             onChange={(e) => setRightFile(e.target.value)}
+            onBlur={(e) => {
+              if (e.target.value.trim()) handleDetectColumns(e.target.value);
+            }}
             placeholder="e.g. examples/right.csv"
-            className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+            className="w-full px-4 py-2.5 rounded-lg bg-surface-deep border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
           />
         </div>
       </div>
@@ -223,58 +246,130 @@ export default function TaskCreate() {
       <button
         type="button"
         onClick={useExampleData}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm text-slate-400 hover:text-emerald-400 hover:border-emerald-800 transition-all"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-hover border border-line-subtle text-sm text-content-secondary hover:text-emerald-400 hover:border-emerald-800 transition-all"
       >
         <Upload className="h-4 w-4" />
         使用示例数据 (examples/left.csv, examples/right.csv)
       </button>
 
       {/* Key Columns */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-slate-400">
-          关键列名 (Key Columns)
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={keyColumnInput}
-            onChange={(e) => setKeyColumnInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="输入列名后按 Enter 添加"
-            className="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
-          />
-          <button
-            type="button"
-            onClick={addKeyColumn}
-            className="px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-emerald-400 hover:border-emerald-800 transition-all text-sm"
-          >
-            添加
-          </button>
-        </div>
-        {keyColumns.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-2">
-            {keyColumns.map((col) => (
-              <span
-                key={col}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm"
-              >
-                {col}
-                <button
-                  type="button"
-                  onClick={() => removeKeyColumn(col)}
-                  className="text-emerald-400/60 hover:text-red-400 transition-colors"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium text-content-secondary">
+                  Key Columns
+                </label>
+
+                {/* Column detection result: checkbox list */}
+                {columnsLoading && (
+                  <div className="flex items-center gap-2 text-sm text-content-muted py-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Detecting columns...
+                  </div>
+                )}
+
+                {!columnsLoading && availableColumns.length > 0 && (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto p-2 rounded-lg bg-surface-deep border border-line-subtle">
+                    {availableColumns.map((col) => (
+                      <label
+                        key={col}
+                        className={cn(
+                          'flex items-center gap-2.5 px-3 py-2 rounded-md cursor-pointer transition-colors',
+                          checkedColumns.has(col)
+                            ? 'bg-accent-subtle text-accent'
+                            : 'hover:bg-surface-hover text-content'
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkedColumns.has(col)}
+                          onChange={() => {
+                            const next = new Set(checkedColumns);
+                            if (next.has(col)) next.delete(col);
+                            else next.add(col);
+                            setCheckedColumns(next);
+                          }}
+                          className="h-4 w-4 rounded border-line-subtle text-accent focus:ring-accent/30"
+                        />
+                        <span className="text-sm font-mono">{col}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {/* Detection error */}
+                {!columnsLoading && columnsError && (
+                  <p className="text-xs text-danger">{columnsError}</p>
+                )}
+
+                {/* Selected column tags */}
+                {checkedColumns.size > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {[...checkedColumns].map((col) => (
+                      <span
+                        key={col}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded bg-accent-subtle text-accent border border-accent/20"
+                      >
+                        {col}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = new Set(checkedColumns);
+                            next.delete(col);
+                            setCheckedColumns(next);
+                          }}
+                          className="hover:text-accent-hover transition-colors leading-none"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Manual fallback input (always visible, for adding columns not in the detected list) */}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={keyColumnInput}
+                    onChange={(e) => setKeyColumnInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const col = keyColumnInput.trim();
+                        if (col && !checkedColumns.has(col)) {
+                          setCheckedColumns((prev) => new Set(prev).add(col));
+                        }
+                        setKeyColumnInput('');
+                      }
+                    }}
+                    placeholder="Or type column name manually..."
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-surface-deep border border-line-subtle text-content placeholder-content-muted text-xs focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const col = keyColumnInput.trim();
+                      if (col && !checkedColumns.has(col)) {
+                        setCheckedColumns((prev) => new Set(prev).add(col));
+                      }
+                      setKeyColumnInput('');
+                    }}
+                    disabled={!keyColumnInput.trim()}
+                    className="px-3 py-1.5 text-xs font-medium text-accent bg-accent-subtle rounded-lg hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Add
+                  </button>
+                </div>
+
+                <p className="text-xs text-content-muted">
+                  {availableColumns.length > 0
+                    ? 'Check columns above or type additional column names. Key columns determine which values are compared.'
+                    : 'Enter file paths above to auto-detect columns, or type column names manually.'}
+                </p>
+              </div>
 
       {/* Label Column (Optional) */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-slate-400">
+        <label className="text-sm font-medium text-content-secondary">
           标签列 (可选, 用于 APSI labeled-PSI)
         </label>
         <input
@@ -282,7 +377,7 @@ export default function TaskCreate() {
           value={labelColumn}
           onChange={(e) => setLabelColumn(e.target.value)}
           placeholder="e.g. label"
-          className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface-alt border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
         />
       </div>
     </div>
@@ -292,7 +387,7 @@ export default function TaskCreate() {
     <div className="space-y-6">
       {/* Operation Type Selection */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+        <label className="text-sm font-medium text-content-secondary flex items-center gap-2">
           <GitMerge className="h-4 w-4 text-sky-400" />
           操作类型
         </label>
@@ -308,19 +403,19 @@ export default function TaskCreate() {
                 className={cn(
                   'p-4 rounded-xl border text-left transition-all duration-200',
                   isSelected
-                    ? `${aStyle} ring-1 ring-offset-1 ring-offset-slate-950`
-                    : 'border-slate-700/50 bg-slate-900/50 hover:bg-slate-800/30',
+                    ? `${aStyle} ring-1 ring-offset-1 ring-offset-surface`
+                    : 'border-line-subtle/50 bg-surface-alt/50 hover:bg-surface-hover/30',
                 )}
               >
                 <div
                   className={cn(
                     'text-sm font-semibold',
-                    isSelected ? 'text-slate-100' : 'text-slate-400',
+                    isSelected ? 'text-content' : 'text-content-secondary',
                   )}
                 >
                   {op.label}
                 </div>
-                <div className="text-xs text-slate-500 mt-1">{op.desc}</div>
+                <div className="text-xs text-content-muted mt-1">{op.desc}</div>
               </button>
             );
           })}
@@ -334,7 +429,7 @@ export default function TaskCreate() {
 
       {/* Engine Selection */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+        <label className="text-sm font-medium text-content-secondary flex items-center gap-2">
           <Cpu className="h-4 w-4 text-emerald-400" />
           引擎选择
           {operation === 'match' && (
@@ -356,30 +451,30 @@ export default function TaskCreate() {
                   'p-4 rounded-xl border text-left transition-all duration-200',
                   isDisabled && 'opacity-50 cursor-not-allowed',
                   isSelected
-                    ? `${aStyle} ring-1 ring-offset-1 ring-offset-slate-950`
-                    : 'border-slate-700/50 bg-slate-900/50 hover:bg-slate-800/30',
+                    ? `${aStyle} ring-1 ring-offset-1 ring-offset-surface`
+                    : 'border-line-subtle/50 bg-surface-alt/50 hover:bg-surface-hover/30',
                 )}
               >
                 <div
                   className={cn(
                     'text-sm font-semibold',
-                    isSelected ? 'text-slate-100' : 'text-slate-400',
+                    isSelected ? 'text-content' : 'text-content-secondary',
                   )}
                 >
                   {eng.label}
                 </div>
-                <div className="text-xs text-slate-500 mt-1">{eng.desc}</div>
+                <div className="text-xs text-content-muted mt-1">{eng.desc}</div>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="rounded-xl border border-line bg-surface-alt/70 p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-slate-300">智能推荐</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-medium text-content">智能推荐</p>
+            <p className="text-xs text-content-muted mt-1">
               根据左右文件规模、非对称比例和操作类型推荐协议。
             </p>
           </div>
@@ -393,16 +488,16 @@ export default function TaskCreate() {
           </button>
         </div>
         {recommendation?.recommended && (
-          <div className="mt-4 rounded-lg bg-slate-950 border border-slate-800 p-3">
+          <div className="mt-4 rounded-lg bg-surface border border-line p-3">
             <div className="flex items-center gap-3">
               <span className="text-sm font-mono text-emerald-400">
                 {recommendation.recommended.engine}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-content-muted">
                 score {recommendation.recommended.score} · {recommendation.leftCount} / {recommendation.rightCount}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-2">
+            <p className="text-xs text-content-secondary mt-2">
               {recommendation.recommended.reason}
             </p>
           </div>
@@ -411,7 +506,7 @@ export default function TaskCreate() {
 
       {/* Role */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
+        <label className="text-sm font-medium text-content-secondary flex items-center gap-2">
           <Network className="h-4 w-4 text-sky-400" />
           角色与配对模式
         </label>
@@ -425,7 +520,7 @@ export default function TaskCreate() {
                 'flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-200',
                 role === r
                   ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                  : 'border-slate-700 bg-slate-900 text-slate-500 hover:border-slate-600',
+                  : 'border-line-subtle bg-surface-alt text-content-muted hover:border-line-subtle/80',
               )}
             >
               {r === 'sender' ? 'Sender (发送方)' : 'Receiver (接收方)'}
@@ -442,14 +537,14 @@ export default function TaskCreate() {
               'w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all duration-200',
               autoPeer
                 ? 'border-emerald-500/30 bg-emerald-500/5'
-                : 'border-slate-700 bg-slate-900',
+                : 'border-line-subtle bg-surface-alt',
             )}
           >
             <div className="flex items-center gap-3">
               <div
                 className={cn(
                   'relative w-10 h-5 rounded-full transition-colors duration-200',
-                  autoPeer ? 'bg-emerald-500' : 'bg-slate-700',
+                  autoPeer ? 'bg-emerald-500' : 'bg-surface-alt',
                 )}
               >
                 <div
@@ -460,10 +555,10 @@ export default function TaskCreate() {
                 />
               </div>
               <div className="text-left">
-                <span className="text-sm font-medium text-slate-300">
+                <span className="text-sm font-medium text-content">
                   本地自动配对
                 </span>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-content-muted mt-0.5">
                   {autoPeer
                     ? '自动启动对端进程完成两方握手'
                     : '需手动在另一终端启动对端'}
@@ -476,7 +571,7 @@ export default function TaskCreate() {
 
       {/* Peer Count */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-slate-400">
+        <label className="text-sm font-medium text-content-secondary">
           对方集合大小 (Peer Count)
         </label>
         <input
@@ -484,7 +579,7 @@ export default function TaskCreate() {
           value={peerCount}
           onChange={(e) => setPeerCount(e.target.value)}
           placeholder="可选, 用于路由决策"
-          className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+          className="w-full px-4 py-2.5 rounded-lg bg-surface-alt border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
         />
       </div>
 
@@ -492,7 +587,7 @@ export default function TaskCreate() {
       {!autoPeer && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-400">
+            <label className="text-sm font-medium text-content-secondary">
               主机地址
             </label>
             <input
@@ -500,17 +595,17 @@ export default function TaskCreate() {
               value={host}
               onChange={(e) => setHost(e.target.value)}
               placeholder="127.0.0.1"
-              className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-lg bg-surface-alt border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-400">端口</label>
+            <label className="text-sm font-medium text-content-secondary">端口</label>
             <input
               type="text"
               value={port}
               onChange={(e) => setPort(e.target.value)}
               placeholder="12345"
-              className="w-full px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-600 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
+              className="w-full px-4 py-2.5 rounded-lg bg-surface-alt border border-line-subtle text-content placeholder-content-muted text-sm focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors"
             />
           </div>
         </div>
@@ -520,9 +615,9 @@ export default function TaskCreate() {
 
   const renderStep3 = () => (
     <div className="space-y-6">
-      <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800">
-          <h3 className="text-sm font-semibold text-slate-300">任务配置预览</h3>
+      <div className="rounded-xl bg-surface-alt border border-line overflow-hidden">
+        <div className="px-6 py-4 border-b border-line">
+          <h3 className="text-sm font-semibold text-content">任务配置预览</h3>
         </div>
         <div className="px-6 py-4 space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -574,15 +669,15 @@ export default function TaskCreate() {
                   step === s.id
                     ? 'bg-emerald-500/10 border border-emerald-500/40 text-emerald-400'
                     : step > s.id
-                      ? 'bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-300 cursor-pointer'
-                      : 'bg-slate-900 border border-slate-800 text-slate-600',
+                      ? 'bg-surface-hover border border-line-subtle text-content-secondary hover:text-content cursor-pointer'
+                      : 'bg-surface-alt border border-line text-content-muted',
                 )}
               >
                 <s.icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{s.label}</span>
               </button>
               {i < STEPS.length - 1 && (
-                <ChevronRight className="h-4 w-4 text-slate-700" />
+                <ChevronRight className="h-4 w-4 text-content-muted" />
               )}
             </div>
           ))}
@@ -590,7 +685,7 @@ export default function TaskCreate() {
       </div>
 
       {/* Step Content */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-6">
+      <div className="rounded-xl bg-surface-alt border border-line p-6">
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
         {step === 3 && renderStep3()}
@@ -605,8 +700,8 @@ export default function TaskCreate() {
           className={cn(
             'flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all',
             step === 1
-              ? 'text-slate-600 cursor-not-allowed'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800',
+              ? 'text-content-muted cursor-not-allowed'
+              : 'text-content-secondary hover:text-content hover:bg-surface-hover',
           )}
         >
           <ChevronLeft className="h-4 w-4" />
@@ -622,7 +717,7 @@ export default function TaskCreate() {
               'flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-medium transition-all',
               canNext()
                 ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                : 'bg-slate-800 text-slate-600 cursor-not-allowed',
+                : 'bg-surface-hover text-content-muted cursor-not-allowed',
             )}
           >
             下一步
@@ -660,8 +755,8 @@ export default function TaskCreate() {
 function ConfigItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-slate-500 mb-1">{label}</p>
-      <p className="text-sm font-mono text-slate-300 break-all">{value}</p>
+      <p className="text-xs text-content-muted mb-1">{label}</p>
+      <p className="text-sm font-mono text-content break-all">{value}</p>
     </div>
   );
 }

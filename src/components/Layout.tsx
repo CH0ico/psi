@@ -35,19 +35,19 @@ export default function Layout() {
   const breadcrumb = getBreadcrumb(location.pathname);
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-200">
+    <div className="flex h-screen bg-surface text-content">
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 z-40 h-screen w-64 flex flex-col bg-slate-950 border-r border-slate-800">
+      <aside className="fixed left-0 top-0 z-40 h-screen w-64 flex flex-col bg-surface border-r border-line">
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 h-16 border-b border-slate-800 shrink-0">
+        <div className="flex items-center gap-3 px-6 h-16 border-b border-line shrink-0">
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40">
             <Terminal className="h-4 w-4 text-emerald-400" />
           </div>
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-100">
+            <h1 className="text-sm font-bold tracking-tight text-content">
               Adaptive PSI
             </h1>
-            <p className="text-[10px] text-slate-500 tracking-wider uppercase">
+            <p className="text-[10px] text-content-muted tracking-wider uppercase">
               Engineering Console
             </p>
           </div>
@@ -67,8 +67,8 @@ export default function Layout() {
                 className={cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
                   isActive
-                    ? 'bg-slate-800 text-emerald-400'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50',
+                    ? 'bg-surface-hover text-emerald-400'
+                    : 'text-content-secondary hover:text-content hover:bg-surface-hover',
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -80,14 +80,14 @@ export default function Layout() {
         </nav>
 
         {/* System status */}
-        <div className="px-3 py-4 border-t border-slate-800 shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-800">
+        <div className="px-3 py-4 border-t border-line shrink-0">
+          <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-surface-alt border border-line">
             <div className="flex-shrink-0 w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-400 truncate">
+              <p className="text-xs font-medium text-content-secondary truncate">
                 System Online
               </p>
-              <p className="text-[10px] text-slate-600">
+              <p className="text-[10px] text-content-muted">
                 Port 3001
               </p>
             </div>
@@ -98,11 +98,11 @@ export default function Layout() {
       {/* Main content */}
       <main className="ml-64 flex-1 flex flex-col min-h-screen overflow-auto">
         {/* Top Breadcrumb */}
-        <header className="sticky top-0 z-30 bg-slate-950/80 backdrop-blur-sm border-b border-slate-800 px-8 h-14 flex items-center shrink-0">
+        <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-sm border-b border-line px-8 h-14 flex items-center shrink-0">
           <nav className="flex items-center gap-2 text-sm">
-            <span className="text-slate-500">{breadcrumb.parent}</span>
-            <ChevronRight className="h-3 w-3 text-slate-600" />
-            <span className="text-slate-300 font-medium">{breadcrumb.current}</span>
+            <span className="text-content-muted">{breadcrumb.parent}</span>
+            <ChevronRight className="h-3 w-3 text-content-muted" />
+            <span className="text-content font-medium">{breadcrumb.current}</span>
           </nav>
         </header>
 

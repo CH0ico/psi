@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shlex
+import socket
 import subprocess
 import threading
 import time
@@ -805,13 +806,15 @@ def run_secretflow(
 
 def wait_listening(port: int, proc: subprocess.Popen[str], timeout: float = 300) -> None:
     deadline = time.monotonic() + timeout
-    pattern = re.compile(rf":{port}\b")
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise RuntimeError("APSI sender exited before opening its port")
-        result = subprocess.run(["ss", "-ltn"], capture_output=True, text=True, check=True)
-        if pattern.search(result.stdout):
+        try:
+            sock = socket.create_connection(("127.0.0.1", port), timeout=0.1)
+            sock.close()
             return
+        except (ConnectionRefusedError, OSError):
+            pass
         time.sleep(0.05)
     raise RuntimeError(f"APSI sender did not listen on port {port}")
 

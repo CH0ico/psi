@@ -26,7 +26,7 @@ export default function StatCard({ title, value, icon: Icon, accent = 'emerald' 
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl bg-slate-900 border p-6',
+        'relative overflow-hidden rounded-xl bg-surface-alt border p-6',
         'hover:border-opacity-50 transition-all duration-300',
         'hover:scale-[1.02]',
         accentStyles[accent],
@@ -40,10 +40,10 @@ export default function StatCard({ title, value, icon: Icon, accent = 'emerald' 
       />
       <div className="relative z-10">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-500 tracking-tight">{title}</p>
+          <p className="text-sm font-medium text-content-muted tracking-tight">{title}</p>
           <Icon className={cn('h-5 w-5', iconStyles[accent])} />
         </div>
-        <p className={cn('mt-3 text-3xl font-bold tracking-tight text-slate-100')}>{value}</p>
+        <p className={cn('mt-3 text-3xl font-bold tracking-tight text-content')}>{value}</p>
       </div>
     </div>
   );

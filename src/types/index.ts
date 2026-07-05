@@ -132,6 +132,12 @@ export interface SystemStatus {
   };
 }
 
+export interface ColumnDetectResponse {
+  success: boolean;
+  columns?: string[];
+  error?: string;
+}
+
 export interface FilePreview {
   filename: string;
   contentType: 'json' | 'text';

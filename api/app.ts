@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url'
 import tasksRoutes from './routes/tasks.js'
 import configRoutes from './routes/config.js'
 import systemRoutes from './routes/system.js'
+import filesRoutes from './routes/files.js'
 
 // for esm mode
 const __filename = fileURLToPath(import.meta.url)
@@ -34,6 +35,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 app.use('/api/tasks', tasksRoutes)
 app.use('/api/config', configRoutes)
 app.use('/api/status', systemRoutes)
+app.use('/api/files', filesRoutes)
 
 /**
  * Static file serving for task output files (runs/ directory)

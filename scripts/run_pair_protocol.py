@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
 import signal
 import shlex
+import socket
 import subprocess
 import sys
 import time
@@ -74,17 +74,15 @@ def resolve_adaptive_psi(explicit: str | None) -> str:
 
 def wait_listening(port: int, proc: subprocess.Popen[str], timeout: float) -> None:
     deadline = time.monotonic() + timeout
-    pattern = re.compile(rf":{port}\b")
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise RuntimeError("sender exited before opening its port")
-        result = subprocess.run(
-            ["ss", "-ltn"],
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode == 0 and pattern.search(result.stdout):
+        try:
+            sock = socket.create_connection(("127.0.0.1", port), timeout=0.05)
+            sock.close()
             return
+        except (ConnectionRefusedError, OSError):
+            pass
         time.sleep(0.02)
     raise RuntimeError(f"port {port} did not start listening within {timeout}s")
 
