@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Trash2,
   X,
+  Plus,
 } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import StatCard from '@/components/StatCard';
@@ -15,6 +16,7 @@ import StatusBadge from '@/components/StatusBadge';
 import { CardSkeleton, TableSkeleton } from '@/components/LoadingSkeleton';
 import Empty from '@/components/Empty';
 import type { TaskSummary } from '@/types';
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const { tasks, tasksLoading } = useTaskStore();
@@ -25,6 +27,7 @@ export default function Home() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'completed' | 'failed'>('all');
 
   useEffect(() => {
     fetchTasks();
@@ -53,8 +56,9 @@ export default function Home() {
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )
+      .filter((task) => statusFilter === 'all' || task.status === statusFilter)
       .slice(0, 10);
-  }, [tasks]);
+  }, [tasks, statusFilter]);
 
   const formatDuration = (ms?: number) => {
     if (ms == null || ms === 0) return '--';
@@ -89,6 +93,17 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Workspace / Overview</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-content">任务总览</h1>
+          <p className="mt-1 text-sm text-content-secondary">查看协议执行、结果和最近活动。</p>
+        </div>
+        <button onClick={() => navigate('/tasks/new')} className="inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-accent-hover">
+          <Plus className="h-4 w-4" />
+          创建任务
+        </button>
+      </div>
       {/* Stats Grid */}
       {tasksLoading && tasks.length === 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -127,11 +142,16 @@ export default function Home() {
 
       {/* Recent Tasks */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-content tracking-tight">
-              最近任务
-            </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-lg font-semibold text-content tracking-tight">最近任务</h2>
             <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 rounded-lg border border-line bg-surface-alt p-1" aria-label="任务状态筛选">
+                {([['all', '全部'], ['running', '运行中'], ['completed', '已完成'], ['failed', '失败']] as const).map(([value, label]) => (
+                  <button key={value} onClick={() => setStatusFilter(value)} className={cn('rounded-md px-2.5 py-1 text-xs transition-colors', statusFilter === value ? 'bg-surface-hover text-content' : 'text-content-muted hover:text-content')}>
+                    {label}
+                  </button>
+                ))}
+              </div>
               {tasks.length > 0 && (
                 <button
                   onClick={() => setConfirmClearAll(true)}
@@ -154,8 +174,9 @@ export default function Home() {
         {tasksLoading && tasks.length === 0 ? (
           <TableSkeleton rows={5} />
         ) : recentTasks.length === 0 ? (
-          <div className="rounded-xl bg-surface-alt border border-line p-8">
-            <Empty message="暂无任务记录，去创建一个吧" />
+          <div className="rounded-theme bg-surface-alt border border-line p-8">
+            <Empty message={statusFilter === 'all' ? '暂无任务记录，去创建一个吧' : '没有匹配当前筛选的任务'} />
+            {statusFilter === 'all' && <button onClick={() => navigate('/tasks/new')} className="mx-auto mt-4 flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-accent-hover"><Plus className="h-4 w-4" />创建第一个任务</button>}
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-line">

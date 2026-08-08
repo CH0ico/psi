@@ -16,6 +16,18 @@ import { TableSkeleton } from '@/components/LoadingSkeleton';
 import { useStyle, type StyleTheme } from '@/hooks/useStyle';
 import { Palette } from 'lucide-react';
 
+function StatusDot({ available }: { available: boolean }) {
+  return (
+    <span className={cn(
+      'inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs font-medium',
+      available ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500',
+    )}>
+      <span className={cn('h-1.5 w-1.5 rounded-full', available ? 'bg-emerald-500' : 'bg-red-500')} />
+      {available ? '可用' : '不可用'}
+    </span>
+  );
+}
+
 export default function Settings() {
   const { config, status, configLoading, statusLoading, error } =
     useConfigStore();
@@ -106,38 +118,17 @@ export default function Settings() {
   const themes: { id: StyleTheme; name: string; desc: string; colors: string[]; accentClass: string }[] = [
     {
       id: 'dark',
-      name: '暗夜',
-      desc: '深邃专业 · Default',
-      colors: ['#020617', '#0f172a', '#1e293b', '#34d399'],
-      accentClass: 'bg-emerald-400',
+      name: 'Night Ops',
+      desc: '沉浸执行 · 默认',
+      colors: ['#080B12', '#101722', '#172131', '#48E0B2'],
+      accentClass: 'bg-[#48E0B2]',
     },
     {
       id: 'light',
-      name: '晨曦',
-      desc: '清爽白底 · Light',
-      colors: ['#f8fafc', '#ffffff', '#e2e8f0', '#059669'],
-      accentClass: 'bg-emerald-600',
-    },
-    {
-      id: 'neubrutalism',
-      name: '波普',
-      desc: '粗框硬影 · NeoBrut',
-      colors: ['#FFFBEB', '#FFFFFF', '#1A1A1A', '#EA580C'],
-      accentClass: 'bg-orange-600',
-    },
-    {
-      id: 'claude',
-      name: '暖枫',
-      desc: '温润柔和 · Claude',
-      colors: ['#F5F0EB', '#FFFFFF', '#E0D5C7', '#D97757'],
-      accentClass: 'bg-amber-600',
-    },
-    {
-      id: 'apple',
-      name: '霜白',
-      desc: '极简克制 · Apple',
-      colors: ['#F5F5F7', '#FFFFFF', '#E5E5EA', '#0071E3'],
-      accentClass: 'bg-blue-500',
+      name: 'Paper Lab',
+      desc: '清晰报告 · 浅色',
+      colors: ['#F5F7FA', '#FFFFFF', '#EEF2F6', '#087F6C'],
+      accentClass: 'bg-[#087F6C]',
     },
   ];
 
@@ -151,7 +142,7 @@ export default function Settings() {
             主题风格
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
           {themes.map((t) => {
             const isActive = style === t.id;
             return (
@@ -353,7 +344,7 @@ export default function Settings() {
                 Python 版本
               </div>
               <p className="text-xl font-bold text-content font-mono tracking-tight">
-                {status.pythonVersion || 'N/A'}
+                {status.python?.version || 'N/A'}
               </p>
             </div>
             <div className="rounded-xl bg-surface-alt border border-line p-5">
@@ -369,33 +360,21 @@ export default function Settings() {
                 )}
               </p>
             </div>
-            <div className="sm:col-span-2 rounded-xl bg-surface-alt border border-line p-5">
+            <div className="rounded-xl bg-surface-alt border border-line p-5">
               <div className="flex items-center gap-2 text-sm text-content-secondary mb-3">
                 <Server className="h-4 w-4 text-amber-400" />
-                引擎可用性
+                运行环境
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {status.engines &&
-                  Object.entries(status.engines).map(([name, available]) => (
-                    <div
-                      key={name}
-                      className={cn(
-                        'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-mono',
-                        available
-                          ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
-                          : 'bg-red-500/10 border border-red-500/30 text-red-400',
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          'w-2 h-2 rounded-full',
-                          available ? 'bg-emerald-400' : 'bg-red-400',
-                        )}
-                      />
-                      {name}
-                    </div>
-                  ))}
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center justify-between"><span className="text-content-muted">Adaptive PSI 模块</span><StatusDot available={Boolean(status.adaptive_psi?.available)} /></div>
+                <div className="flex items-center justify-between"><span className="text-content-muted">默认配置</span><StatusDot available={Boolean(status.configs?.default)} /></div>
+                <div className="flex items-center justify-between"><span className="text-content-muted">运行时配置</span><StatusDot available={Boolean(status.configs?.runtime)} /></div>
               </div>
+            </div>
+            <div className="rounded-xl bg-surface-alt border border-line p-5">
+              <div className="flex items-center gap-2 text-sm text-content-secondary mb-3"><Terminal className="h-4 w-4 text-sky-400" />Node 运行时</div>
+              <p className="text-xl font-bold text-content font-mono tracking-tight">{status.node?.version || 'N/A'}</p>
+              <p className="mt-1 text-xs text-content-muted">进程运行 {status.node ? `${Math.round(status.node.uptime)} 秒` : 'N/A'}</p>
             </div>
           </div>
         ) : (

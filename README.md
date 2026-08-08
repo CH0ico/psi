@@ -75,7 +75,7 @@ bash scripts/build_volepsi_docker.sh
 # 6. 构建 APSI 引擎（可选，需 Docker）
 bash scripts/build_apsi_docker.sh
 
-# 7. 启动开发服务器
+# 7. 启动开发服务器（自动检查 Python、启动 OrbStack/Docker，并启动前后端）
 npm run dev
 ```
 

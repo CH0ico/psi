@@ -11,12 +11,12 @@ if [ ! -f "$BINARY" ]; then
 fi
 
 exec docker run --rm --platform linux/amd64 \
+  --label adaptive-psi-platform=1 \
   --network host \
   -v "$BINARY:/apsi_receiver:ro" \
   -v "$ROOT:$ROOT" \
   -v "$(pwd):$(pwd)" \
   -v /tmp:/tmp \
   -w "$(pwd)" \
-  --log-driver none \
   ubuntu:22.04 \
   /apsi_receiver "$@"

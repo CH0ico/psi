@@ -77,7 +77,7 @@ def run_subprocess(command: list[str], role: str, output_path: Path | None = Non
         command,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        text=False,
         cwd=cwd,
         env={**os.environ, **(env or {})},
     )
@@ -92,7 +92,9 @@ def run_subprocess(command: list[str], role: str, output_path: Path | None = Non
                 pass
             time.sleep(0.05)
     finally:
-        stdout, stderr = proc.communicate()
+        stdout_raw, stderr_raw = proc.communicate()
+    stdout = (stdout_raw or b"").decode("utf-8", errors="replace")
+    stderr = (stderr_raw or b"").decode("utf-8", errors="replace")
     elapsed = time.perf_counter() - started
     net_after = _net_io_snapshot()
     net_sent_delta: int | None = None

@@ -2,241 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================
-   Base
-   ============================================ */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-}
+body { margin: 0; min-height: 100vh; background: var(--color-bg-primary); }
 
-/* ============================================
-   Design Tokens — Default (Dark)
-   ============================================ */
-:root {
-  --color-bg-primary: #020617;
-  --color-bg-secondary: #0f172a;
-  --color-bg-tertiary: #1e293b;
-  --color-bg-hover: rgba(30, 41, 59, 0.5);
-  --color-border-primary: #1e293b;
-  --color-border-secondary: #334155;
-  --color-text-primary: #e2e8f0;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-accent: #34d399;
-  --color-accent-hover: #10b981;
-  --color-accent-subtle: rgba(52, 211, 153, 0.15);
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
-  --color-danger: #f87171;
-  --color-info: #38bdf8;
-  --shadow-brutal: 4px 4px 0 #1a1a1a;
-  --border-radius: 0.75rem;
-  --color-scrollbar-thumb: #334155;
-  --color-scrollbar-thumb-hover: #475569;
-}
-
-/* ============================================
-   Theme: Dark · 暗夜
-   ============================================ */
+/* Night Ops: an execution-oriented dark workspace. */
 html.theme-dark {
-  --color-bg-primary: #020617;
-  --color-bg-secondary: #0f172a;
-  --color-bg-tertiary: #1e293b;
-  --color-bg-hover: rgba(30, 41, 59, 0.5);
-  --color-border-primary: #1e293b;
-  --color-border-secondary: #334155;
-  --color-text-primary: #e2e8f0;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-accent: #34d399;
-  --color-accent-hover: #10b981;
-  --color-accent-subtle: rgba(52, 211, 153, 0.15);
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
-  --color-danger: #f87171;
-  --color-info: #38bdf8;
-  --shadow-brutal: 4px 4px 0 #1a1a1a;
-  --border-radius: 0.75rem;
-  --color-scrollbar-thumb: #334155;
-  --color-scrollbar-thumb-hover: #475569;
+  --color-bg-primary: #080b12;
+  --color-bg-secondary: #101722;
+  --color-bg-tertiary: #172131;
+  --color-bg-hover: #1b2939;
+  --color-border-primary: #243244;
+  --color-border-secondary: #304156;
+  --color-text-primary: #edf4f5;
+  --color-text-secondary: #a7b7c5;
+  --color-text-muted: #718294;
+  --color-accent: #48e0b2;
+  --color-accent-hover: #6cf0c5;
+  --color-accent-subtle: rgba(72, 224, 178, 0.12);
+  --color-success: #48e0b2;
+  --color-warning: #f5b84b;
+  --color-danger: #f47777;
+  --color-info: #65b7ff;
+  --shadow-brutal: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --border-radius: 10px;
+  --color-scrollbar-thumb: #304156;
+  --color-scrollbar-thumb-hover: #40546c;
   color-scheme: dark;
 }
 
-/* ============================================
-   Theme: Light · 晨曦 — crisp white + green
-   ============================================ */
+/* Paper Lab: a quiet, report-friendly light workspace. */
 html.theme-light {
-  --color-bg-primary: #ffffff;
+  --color-bg-primary: #f5f7fa;
   --color-bg-secondary: #ffffff;
-  --color-bg-tertiary: #f8fafc;
-  --color-bg-hover: #f1f5f9;
-  --color-border-primary: #e2e8f0;
-  --color-border-secondary: #cbd5e1;
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  --color-accent: #059669;
-  --color-accent-hover: #047857;
-  --color-accent-subtle: rgba(5, 150, 105, 0.1);
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
-  --color-info: #0284c7;
-  --shadow-brutal: 2px 2px 0 #1e293b;
-  --border-radius: 0.75rem;
-  --color-scrollbar-thumb: #cbd5e1;
-  --color-scrollbar-thumb-hover: #94a3b8;
+  --color-bg-tertiary: #eef2f6;
+  --color-bg-hover: #e8eef3;
+  --color-border-primary: #d9e1e8;
+  --color-border-secondary: #c4d0da;
+  --color-text-primary: #18252f;
+  --color-text-secondary: #4e6270;
+  --color-text-muted: #718391;
+  --color-accent: #087f6c;
+  --color-accent-hover: #066554;
+  --color-accent-subtle: rgba(8, 127, 108, 0.1);
+  --color-success: #087f6c;
+  --color-warning: #9a650d;
+  --color-danger: #b74444;
+  --color-info: #2e6f9e;
+  --shadow-brutal: 0 4px 14px rgba(25, 48, 61, 0.08);
+  --border-radius: 10px;
+  --color-scrollbar-thumb: #c4d0da;
+  --color-scrollbar-thumb-hover: #9fafbb;
   color-scheme: light;
 }
 
-/* ============================================
-   Theme: NeoBrutalism · 波普 — yellow bg + black borders + hard shadows
-   ============================================ */
-html.theme-neubrutalism {
-  --color-bg-primary: #FFEDB3;
-  --color-bg-secondary: #FFFFFF;
-  --color-bg-tertiary: #FFF8E1;
-  --color-bg-hover: #FDE68A;
-  --color-border-primary: #1A1A1A;
-  --color-border-secondary: #404040;
-  --color-text-primary: #1A1A1A;
-  --color-text-secondary: #404040;
-  --color-text-muted: #737373;
-  --color-accent: #EA580C;
-  --color-accent-hover: #C2410C;
-  --color-accent-subtle: rgba(234, 88, 12, 0.12);
-  --color-success: #16A34A;
-  --color-warning: #CA8A04;
-  --color-danger: #DC2626;
-  --color-info: #0891B2;
-  --shadow-brutal: 4px 4px 0 #1A1A1A;
-  --border-radius: 4px;
-  --color-scrollbar-thumb: #737373;
-  --color-scrollbar-thumb-hover: #525252;
-  color-scheme: light;
+html, body, #root { min-height: 100%; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-/* Neubrutalism global: thick black borders + hard shadows on all cards & inputs */
-html.theme-neubrutalism [class*="rounded-xl"],
-html.theme-neubrutalism [class*="rounded-lg"],
-html.theme-neubrutalism table {
-  border: 2px solid var(--color-border-primary) !important;
-  box-shadow: 4px 4px 0 #1A1A1A !important;
-}
-html.theme-neubrutalism button[class*="rounded"] {
-  border: 2px solid #1A1A1A !important;
-  box-shadow: 3px 3px 0 #1A1A1A !important;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-html.theme-neubrutalism button[class*="rounded"]:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 #1A1A1A !important;
-}
-html.theme-neubrutalism input,
-html.theme-neubrutalism select,
-html.theme-neubrutalism textarea {
-  border-width: 2px !important;
-  border-color: #1A1A1A !important;
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-scrollbar-thumb); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-scrollbar-thumb-hover); }
 
-/* ============================================
-   Theme: Claude · 暖枫 — warm caramel + terracotta + generous radius
-   ============================================ */
-html.theme-claude {
-  --color-bg-primary: #EDE0D4;
-  --color-bg-secondary: #FEFAF6;
-  --color-bg-tertiary: #F5EDE4;
-  --color-bg-hover: #E8D5C0;
-  --color-border-primary: #D4C4B0;
-  --color-border-secondary: #C4B09A;
-  --color-text-primary: #3D2E1F;
-  --color-text-secondary: #6B5E4F;
-  --color-text-muted: #9B8E7F;
-  --color-accent: #D97757;
-  --color-accent-hover: #C56545;
-  --color-accent-subtle: rgba(217, 119, 87, 0.12);
-  --color-success: #65A30D;
-  --color-warning: #D97706;
-  --color-danger: #DC2626;
-  --color-info: #0D9488;
-  --shadow-brutal: 2px 2px 0 #3D2E1F;
-  --border-radius: 14px;
-  --color-scrollbar-thumb: #C4B09A;
-  --color-scrollbar-thumb-hover: #A8907A;
-  color-scheme: light;
-}
-
-/* Claude global: larger radius everywhere */
-html.theme-claude [class*="rounded-xl"] { border-radius: 14px !important; }
-html.theme-claude [class*="rounded-lg"] { border-radius: 12px !important; }
-html.theme-claude [class*="rounded-md"] { border-radius: 10px !important; }
-html.theme-claude button[class*="rounded"] { border-radius: 10px !important; }
-
-/* ============================================
-   Theme: Apple · 霜白 — cool gray + frosted glass + minimal
-   ============================================ */
-html.theme-apple {
-  --color-bg-primary: #F2F2F7;
-  --color-bg-secondary: rgba(255, 255, 255, 0.65);
-  --color-bg-tertiary: #ffffff;
-  --color-bg-hover: rgba(0, 0, 0, 0.04);
-  --color-border-primary: rgba(0, 0, 0, 0.08);
-  --color-border-secondary: rgba(0, 0, 0, 0.05);
-  --color-text-primary: #1D1D1F;
-  --color-text-secondary: #86868B;
-  --color-text-muted: #AEAEB2;
-  --color-accent: #007AFF;
-  --color-accent-hover: #0066D6;
-  --color-accent-subtle: rgba(0, 122, 255, 0.1);
-  --color-success: #34C759;
-  --color-warning: #FF9F0A;
-  --color-danger: #FF3B30;
-  --color-info: #5AC8FA;
-  --shadow-brutal: 0 2px 12px rgba(0,0,0,0.06);
-  --border-radius: 16px;
-  --color-scrollbar-thumb: rgba(0, 0, 0, 0.12);
-  --color-scrollbar-thumb-hover: rgba(0, 0, 0, 0.22);
-  color-scheme: light;
-}
-
-/* Apple global: frosted glass + larger radius on all cards */
-html.theme-apple .bg-surface-alt {
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-}
-html.theme-apple [class*="rounded-xl"] { border-radius: 16px !important; }
-html.theme-apple [class*="rounded-lg"] { border-radius: 14px !important; }
-html.theme-apple button[class*="rounded"] { border-radius: 12px !important; }
-
-/* ============================================
-   Scrollbar (theme-aware)
-   ============================================ */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-scrollbar-thumb);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-scrollbar-thumb-hover);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

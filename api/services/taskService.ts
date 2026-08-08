@@ -46,6 +46,8 @@ export interface TaskMeta {
   createdAt: string
   completedAt?: string
   engine?: string
+  requestedEngine?: string
+  actualEngine?: string
   recommendedEngine?: string
   recommendationReason?: string
   leftFile: string
@@ -66,6 +68,16 @@ export interface TaskMeta {
   unionSize?: number
   matchSize?: number
   error?: string
+  protocol?: {
+    backend?: string
+    role?: string
+    peerRole?: string
+    host?: string
+    port?: number
+    configFile?: string
+    fallbackFrom?: string
+    fallbackReason?: string
+  }
   stages: StageInfo[]
   outputFiles: { name: string; path: string; size: number }[]
 }
@@ -190,7 +202,7 @@ export function updateStage(
  */
 export function updateTask(
   taskId: string,
-  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'recommendedEngine' | 'recommendationReason' | 'leftSize' | 'rightSize' | 'intersectionSize' | 'unionSize' | 'matchSize' | 'outputFiles' | 'timing'>>,
+  update: Partial<Pick<TaskMeta, 'status' | 'completedAt' | 'duration' | 'error' | 'engine' | 'requestedEngine' | 'actualEngine' | 'recommendedEngine' | 'recommendationReason' | 'leftSize' | 'rightSize' | 'intersectionSize' | 'unionSize' | 'matchSize' | 'outputFiles' | 'timing' | 'protocol'>>,
 ): TaskMeta | null {
   const meta = readTaskMeta(taskId)
   if (!meta) return null
@@ -199,6 +211,8 @@ export function updateTask(
   if (update.duration !== undefined) meta.duration = update.duration
   if (update.error !== undefined) meta.error = update.error
   if (update.engine !== undefined) meta.engine = update.engine
+  if (update.requestedEngine !== undefined) meta.requestedEngine = update.requestedEngine
+  if (update.actualEngine !== undefined) meta.actualEngine = update.actualEngine
   if (update.recommendedEngine !== undefined) meta.recommendedEngine = update.recommendedEngine
   if (update.recommendationReason !== undefined) meta.recommendationReason = update.recommendationReason
   if (update.leftSize !== undefined) meta.leftSize = update.leftSize
@@ -208,6 +222,7 @@ export function updateTask(
   if (update.matchSize !== undefined) meta.matchSize = update.matchSize
   if (update.outputFiles !== undefined) meta.outputFiles = update.outputFiles
   if (update.timing !== undefined) meta.timing = update.timing
+  if (update.protocol !== undefined) meta.protocol = { ...meta.protocol, ...update.protocol }
   writeTaskMeta(meta)
   return meta
 }

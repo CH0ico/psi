@@ -26,7 +26,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
       const res = await fetch('/api/config');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      set({ config: data, configLoading: false });
+      set({ config: data.data || data, configLoading: false });
     } catch (err) {
       set({ error: (err as Error).message, configLoading: false });
     }
@@ -38,7 +38,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
       const res = await fetch('/api/status');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      set({ status: data, statusLoading: false });
+      set({ status: data.data || data, statusLoading: false });
     } catch (err) {
       set({ error: (err as Error).message, statusLoading: false });
     }

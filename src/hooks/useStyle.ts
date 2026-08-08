@@ -1,17 +1,26 @@
 import { useState, useCallback } from 'react';
 
-export type StyleTheme = 'dark' | 'light' | 'neubrutalism' | 'claude' | 'apple';
+export type StyleTheme = 'dark' | 'light';
 
 const STORAGE_KEY = 'app-style';
 const THEME_CLASS_PREFIX = 'theme-';
 
-const THEMES: StyleTheme[] = ['dark', 'light', 'neubrutalism', 'claude', 'apple'];
+const THEMES: StyleTheme[] = ['dark', 'light'];
+
+const LEGACY_THEME_MAP: Record<string, StyleTheme> = {
+  neubrutalism: 'dark',
+  claude: 'light',
+  apple: 'light',
+};
 
 function getInitialTheme(): StyleTheme {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && THEMES.includes(stored as StyleTheme)) {
       return stored as StyleTheme;
+    }
+    if (stored && LEGACY_THEME_MAP[stored]) {
+      return LEGACY_THEME_MAP[stored];
     }
   } catch {
     // localStorage unavailable

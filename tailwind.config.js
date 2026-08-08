@@ -28,6 +28,7 @@ export default {
       },
       boxShadow: {
         brutal: 'var(--shadow-brutal, 4px 4px 0 #1a1a1a)',
+        theme: 'var(--shadow-brutal)',
       },
       borderRadius: {
         theme: 'var(--border-radius, 0.75rem)',

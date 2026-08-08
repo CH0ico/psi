@@ -128,7 +128,7 @@ export default function TaskDetail() {
 
   if (taskLoading && !currentTask) {
     return (
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-6xl mx-auto space-y-8">
         <div className="h-8 w-48 bg-surface-hover rounded-lg animate-pulse" />
         <div className="rounded-xl bg-surface-alt border border-line p-6">
           <TimelineSkeleton steps={4} />
@@ -180,7 +180,7 @@ export default function TaskDetail() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-6xl mx-auto space-y-8">
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
@@ -191,7 +191,7 @@ export default function TaskDetail() {
       </button>
 
       {/* Task Header */}
-      <div className="rounded-xl bg-surface-alt border border-line p-6">
+      <div className="rounded-theme bg-surface-alt border border-line p-6 shadow-theme">
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-xl font-bold text-content tracking-tight">
@@ -269,9 +269,10 @@ export default function TaskDetail() {
         )}
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] items-start">
       {/* Timing Breakdown */}
       {timing && (
-        <div className="rounded-xl bg-surface-alt border border-line p-6">
+        <div className="rounded-theme bg-surface-alt border border-line p-6">
           <h2 className="text-sm font-semibold text-content mb-4 tracking-tight">
             耗时明细
           </h2>
@@ -336,7 +337,7 @@ export default function TaskDetail() {
       )}
 
       {/* Execution Timeline */}
-      <div className="rounded-xl bg-surface-alt border border-line p-6">
+      <div className="rounded-theme bg-surface-alt border border-line p-6">
         <h2 className="text-sm font-semibold text-content mb-6 tracking-tight">
           执行时间线
         </h2>
@@ -408,9 +409,11 @@ export default function TaskDetail() {
         )}
       </div>
 
+      </div>
+
       {/* Error Info */}
       {currentTask.error && (
-        <div className="rounded-xl bg-red-900/20 border border-red-800 p-6">
+        <div className="rounded-theme bg-red-900/20 border border-red-800 p-6">
           <h2 className="text-sm font-semibold text-red-400 mb-3 tracking-tight">
             错误信息
           </h2>
@@ -421,7 +424,7 @@ export default function TaskDetail() {
       )}
 
       {/* Log Output */}
-      <div className="rounded-xl bg-surface-alt border border-line p-6">
+      <div className="rounded-theme bg-surface-alt border border-line p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-content tracking-tight">
             执行日志
@@ -452,7 +455,7 @@ export default function TaskDetail() {
 
       {/* Output Files */}
       {currentTask.outputFiles && currentTask.outputFiles.length > 0 && (
-        <div className="rounded-xl bg-surface-alt border border-line p-6">
+        <div className="rounded-theme bg-surface-alt border border-line p-6">
           <h2 className="text-sm font-semibold text-content mb-4 tracking-tight">
             产物文件
           </h2>

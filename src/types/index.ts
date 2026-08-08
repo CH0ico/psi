@@ -119,17 +119,14 @@ export interface AppConfig {
 }
 
 export interface SystemStatus {
-  pythonVersion?: string;
-  engines: {
-    volepsi: boolean;
-    apsi: boolean;
-    secretflow: boolean;
-    local: boolean;
-  };
+  python?: { available: boolean; path?: string | null; version?: string | null };
+  adaptive_psi?: { available: boolean };
+  configs?: { default: boolean; runtime: boolean };
   disk?: {
     total: number;
     free: number;
   };
+  node?: { version: string; uptime: number };
 }
 
 export interface ColumnDetectResponse {

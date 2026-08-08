@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useState } from 'react';
 import {
   LayoutDashboard,
   PlusCircle,
@@ -6,6 +7,8 @@ import {
   Settings,
   Terminal,
   ChevronRight,
+  Menu,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -33,13 +36,24 @@ function getBreadcrumb(pathname: string) {
 export default function Layout() {
   const location = useLocation();
   const breadcrumb = getBreadcrumb(location.pathname);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-surface text-content">
+    <div className="flex min-h-screen bg-surface text-content">
+      {mobileOpen && (
+        <button
+          aria-label="关闭导航"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 z-40 h-screen w-64 flex flex-col bg-surface border-r border-line">
+      <aside className={cn(
+        'fixed left-0 top-0 z-40 h-screen w-64 flex flex-col bg-surface border-r border-line transition-transform duration-200',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+      )}>
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 h-16 border-b border-line shrink-0">
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-line shrink-0">
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40">
             <Terminal className="h-4 w-4 text-emerald-400" />
           </div>
@@ -51,6 +65,9 @@ export default function Layout() {
               Engineering Console
             </p>
           </div>
+          <button aria-label="关闭导航" className="ml-auto p-1 text-content-muted lg:hidden" onClick={() => setMobileOpen(false)}>
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Navigation */}
@@ -70,6 +87,7 @@ export default function Layout() {
                     ? 'bg-surface-hover text-emerald-400'
                     : 'text-content-secondary hover:text-content hover:bg-surface-hover',
                 )}
+                onClick={() => setMobileOpen(false)}
               >
                 <Icon className="h-4 w-4" />
                 <span>{label}</span>
@@ -96,18 +114,21 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <main className="ml-64 flex-1 flex flex-col min-h-screen overflow-auto">
+      <main className="lg:ml-64 flex-1 flex flex-col min-h-screen min-w-0 overflow-auto">
         {/* Top Breadcrumb */}
-        <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-sm border-b border-line px-8 h-14 flex items-center shrink-0">
-          <nav className="flex items-center gap-2 text-sm">
+        <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur-sm border-b border-line px-4 sm:px-8 h-14 flex items-center shrink-0">
+          <button aria-label="打开导航" className="mr-3 p-1.5 rounded-md text-content-secondary hover:bg-surface-hover lg:hidden" onClick={() => setMobileOpen(true)}>
+            <Menu className="h-5 w-5" />
+          </button>
+          <nav className="flex items-center gap-2 text-sm min-w-0">
             <span className="text-content-muted">{breadcrumb.parent}</span>
             <ChevronRight className="h-3 w-3 text-content-muted" />
-            <span className="text-content font-medium">{breadcrumb.current}</span>
+            <span className="text-content font-medium truncate">{breadcrumb.current}</span>
           </nav>
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 p-8">
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>

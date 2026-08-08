@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import shlex
-import socket
 import subprocess
 import sys
 import time
@@ -74,15 +74,20 @@ def resolve_adaptive_psi(explicit: str | None) -> str:
 
 def wait_listening(port: int, proc: subprocess.Popen[str], timeout: float) -> None:
     deadline = time.monotonic() + timeout
+    pattern = re.compile(rf":{port}\b")
+    if shutil.which("ss"):
+        probe = ["ss", "-ltn"]
+    elif shutil.which("lsof"):
+        probe = ["lsof", "-nP", "-iTCP", f"-sTCP:LISTEN"]
+    else:
+        probe = ["netstat", "-an"]
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise RuntimeError("sender exited before opening its port")
-        try:
-            sock = socket.create_connection(("127.0.0.1", port), timeout=0.05)
-            sock.close()
+        result = subprocess.run(probe, capture_output=True)
+        probe_output = result.stdout.decode("utf-8", errors="replace")
+        if result.returncode == 0 and pattern.search(probe_output):
             return
-        except (ConnectionRefusedError, OSError):
-            pass
         time.sleep(0.02)
     raise RuntimeError(f"port {port} did not start listening within {timeout}s")
 
@@ -90,11 +95,53 @@ def wait_listening(port: int, proc: subprocess.Popen[str], timeout: float) -> No
 def terminate(proc: subprocess.Popen[str] | None) -> None:
     if not proc or proc.poll() is not None:
         return
-    proc.terminate()
+    # Docker wrappers can daemonize/hand off the actual container process, so
+    # process-group termination alone is insufficient on macOS.
+    try:
+        root = psutil.Process(proc.pid)
+        descendants = root.children(recursive=True)
+        for child in reversed(descendants):
+            try:
+                child.terminate()
+            except psutil.Error:
+                pass
+        _, alive = psutil.wait_procs(descendants, timeout=2)
+        for child in alive:
+            try:
+                child.kill()
+            except psutil.Error:
+                pass
+    except psutil.Error:
+        pass
+    try:
+        listed = subprocess.run(
+            ["docker", "ps", "-q", "--filter", "label=adaptive-psi-platform=1"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        ids = [item for item in listed.stdout.split() if item]
+        if ids:
+            subprocess.run(["docker", "rm", "-f", *ids], capture_output=True, check=False)
+    except OSError:
+        pass
+    try:
+        if os.name == "posix":
+            os.killpg(proc.pid, signal.SIGTERM)
+        else:
+            proc.terminate()
+    except (ProcessLookupError, PermissionError):
+        return
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
-        proc.kill()
+        try:
+            if os.name == "posix":
+                os.killpg(proc.pid, signal.SIGKILL)
+            else:
+                proc.kill()
+        except (ProcessLookupError, PermissionError):
+            pass
         proc.wait(timeout=5)
 
 
@@ -255,6 +302,7 @@ def launch(
         stdout=log_file,
         stderr=subprocess.STDOUT,
         text=True,
+        start_new_session=(os.name == "posix"),
     )
     proc._adaptive_psi_log_file = log_file  # type: ignore[attr-defined]
     proc._adaptive_psi_started_at = started  # type: ignore[attr-defined]
@@ -577,14 +625,17 @@ def run_pair(args: argparse.Namespace) -> dict:
     )
     print(f"summary_json={out_dir / f'{engine}_pair_summary.json'}")
     print(f"summary_md={out_dir / f'{engine}_pair_summary.md'}")
-    if not summary["verified"]:
-        raise RuntimeError("intersection verification failed")
     if receiver_rc not in {0, None}:
-        raise RuntimeError(f"receiver failed: rc={receiver_rc}; see {receiver_log}")
+        tail = receiver_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+        raise RuntimeError(f"receiver failed: rc={receiver_rc}; log_tail={tail}")
     if engine != "apsi" and sender_rc not in {0, None}:
-        raise RuntimeError(f"sender failed: rc={sender_rc}; see {sender_log}")
+        tail = sender_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+        raise RuntimeError(f"sender failed: rc={sender_rc}; log_tail={tail}")
     if engine == "apsi" and sender_rc not in {0, -signal.SIGTERM, None}:
-        raise RuntimeError(f"APSI sender failed unexpectedly: rc={sender_rc}")
+        tail = sender_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+        raise RuntimeError(f"APSI sender failed unexpectedly: rc={sender_rc}; log_tail={tail}")
+    if not summary["verified"]:
+        raise RuntimeError("intersection verification failed: output does not match expected set")
     return summary
 
 

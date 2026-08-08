@@ -68,7 +68,7 @@ apsi:
     - "-t"
     - "{threads}"
     - "-l"
-    - "warning"
+    - "info"
     - "{extra_args}"
   receiver_template:
     - "{binary}"
@@ -83,7 +83,7 @@ apsi:
     - "-t"
     - "{threads}"
     - "-l"
-    - "warning"
+    - "info"
     - "{extra_args}"
   extra_args: ""
 

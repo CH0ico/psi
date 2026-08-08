@@ -120,9 +120,13 @@ export default function TaskCreate() {
   };
 
   const useExampleData = () => {
-    setLeftFile('examples/left.csv');
-    setRightFile('examples/right.csv');
+    const exampleLeft = 'examples/left.csv';
+    const exampleRight = 'examples/right.csv';
+    setLeftFile(exampleLeft);
+    setRightFile(exampleRight);
     setCheckedColumns(new Set(['id']));
+    setColumnsError(null);
+    void handleDetectColumns(exampleLeft);
   };
 
   // Auto-select APSI engine for Match operation
@@ -437,7 +441,7 @@ export default function TaskCreate() {
           )}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {ENGINES.map((eng) => {
+          {ENGINES.filter((eng) => eng.id === 'auto').map((eng) => {
             const isSelected = engine === eng.id;
             const aStyle = engineAccentStyles[eng.accent];
             const isDisabled = operation === 'match';
@@ -448,7 +452,7 @@ export default function TaskCreate() {
                 onClick={() => !isDisabled && setEngine(eng.id)}
                 disabled={isDisabled}
                 className={cn(
-                  'p-4 rounded-xl border text-left transition-all duration-200',
+                  'p-4 rounded-xl border text-left transition-all duration-200 sm:col-span-2',
                   isDisabled && 'opacity-50 cursor-not-allowed',
                   isSelected
                     ? `${aStyle} ring-1 ring-offset-1 ring-offset-surface`
@@ -468,6 +472,24 @@ export default function TaskCreate() {
             );
           })}
         </div>
+        <details className="group rounded-xl border border-line bg-surface-alt/40">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-content-secondary hover:text-content">
+            <span className="flex items-center justify-between">其他协议 <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" /></span>
+          </summary>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-line p-3">
+            {ENGINES.filter((eng) => eng.id !== 'auto').map((eng) => {
+              const isSelected = engine === eng.id;
+              const aStyle = engineAccentStyles[eng.accent];
+              const isDisabled = operation === 'match';
+              return (
+                <button key={eng.id} type="button" onClick={() => !isDisabled && setEngine(eng.id)} disabled={isDisabled} className={cn('p-4 rounded-xl border text-left transition-all duration-200', isDisabled && 'opacity-50 cursor-not-allowed', isSelected ? `${aStyle} ring-1 ring-offset-1 ring-offset-surface` : 'border-line-subtle/50 bg-surface-alt/50 hover:bg-surface-hover/30')}>
+                  <div className={cn('text-sm font-semibold', isSelected ? 'text-content' : 'text-content-secondary')}>{eng.label}</div>
+                  <div className="text-xs text-content-muted mt-1">{eng.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        </details>
       </div>
 
       <div className="rounded-xl border border-line bg-surface-alt/70 p-4">

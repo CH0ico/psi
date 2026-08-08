@@ -267,6 +267,7 @@ function filterStructuredRowsByKeys(sourcePath: string, outPath: string, keyColu
 }
 
 function selectApsiParamsPath(queryCount: number): string | null {
+  if (queryCount <= 512) return path.join(PROJECT_ROOT, 'configs', 'apsi_params', 'tiny_512.json')
   if (queryCount <= 2048) return null
   if (queryCount <= 4096) return path.join(PROJECT_ROOT, 'configs', 'apsi_params', 'query_4096.json')
   if (queryCount <= 5535) return path.join(PROJECT_ROOT, 'third_party', 'APSI', 'parameters', '1M-5535.json')
@@ -416,7 +417,8 @@ export async function executeTask(taskId: string): Promise<void> {
     await taskService.updateTask(taskId, { status: 'planning' })
     await taskService.updateStage(taskId, 'plan', { status: 'running' })
 
-    let selectedEngine = normalizeEngineName(meta.engine || 'auto')
+    const requestedEngine = normalizeEngineName(meta.engine || 'auto')
+    let selectedEngine = requestedEngine
     let recommendationReason = 'engine explicitly selected'
 
     // 'match' operation requires APSI engine
@@ -442,10 +444,17 @@ export async function executeTask(taskId: string): Promise<void> {
 
     await taskService.updateTask(taskId, {
       engine: selectedEngine,
+      requestedEngine,
+      actualEngine: selectedEngine,
       recommendedEngine: selectedEngine,
       recommendationReason,
       leftSize: leftCount,
       rightSize: rightCount ?? undefined,
+      protocol: {
+        backend: selectedEngine === 'local' ? 'local' : 'docker-wrapper',
+        role: meta.role || 'receiver',
+        peerRole: meta.role === 'sender' ? 'receiver' : 'sender',
+      },
     })
     await taskService.updateStage(taskId, 'plan', { 
       status: 'done',
@@ -460,6 +469,10 @@ export async function executeTask(taskId: string): Promise<void> {
     const outputPath = path.join(cwd, 'intersection.txt')
     const reportPath = path.join(cwd, 'report.json')
     const pairDir = path.join(cwd, 'pair')
+
+    await taskService.updateTask(taskId, {
+      protocol: { role: meta.role || 'receiver', host: meta.host || '127.0.0.1', port: meta.port || 1212 },
+    })
 
     if (!rightNormalized && !meta.peerCount) {
       throw new Error('rightFile or peerCount is required to run PSI')
@@ -485,6 +498,9 @@ export async function executeTask(taskId: string): Promise<void> {
       }
     } else if (rightNormalized && meta.autoPeer !== false) {
       const runPort = await findFreePort()
+      await taskService.updateTask(taskId, {
+        protocol: { role: 'sender/receiver pair', host: '127.0.0.1', port: runPort },
+      })
       const pairLeft = selectedEngine === 'apsi' && leftCount < (rightCount || 0) ? rightNormalized : leftNormalized
       const pairRight = selectedEngine === 'apsi' && leftCount < (rightCount || 0) ? leftNormalized : rightNormalized
       const apsiQueryCount = selectedEngine === 'apsi'
@@ -494,24 +510,29 @@ export async function executeTask(taskId: string): Promise<void> {
       if (selectedEngine === 'apsi' && pairLeft !== leftNormalized) {
         fs.appendFileSync(logPath, '\n[APSI] Swapping pair roles so the larger set runs as sender/server.\n')
       }
-      const pairArgs = [
-        path.join(PROJECT_ROOT, 'scripts', 'run_pair_protocol.py'),
-        '--engine', selectedEngine,
-        '--left', pairLeft,
-        '--right', pairRight,
-        '--port', String(runPort),
-        '--threads', '4',
-        '--out-dir', pairDir,
-        '--adaptive-psi', ADAPTIVE_PSI_CMD,
-      ]
-      pairArgs.push('--mode', selectedEngine === 'apsi' ? 'unbalanced' : 'balanced')
+      const buildPairArgs = (pairEngine: string, timeoutSeconds: number, pairPort = runPort) => {
+        const args = [
+          path.join(PROJECT_ROOT, 'scripts', 'run_pair_protocol.py'),
+          '--engine', pairEngine,
+          '--left', pairLeft,
+          '--right', pairRight,
+          '--port', String(pairPort),
+          '--threads', '4',
+          '--out-dir', pairDir,
+          '--adaptive-psi', ADAPTIVE_PSI_CMD,
+          '--timeout', String(timeoutSeconds),
+        ]
+        args.push('--mode', pairEngine === 'apsi' ? 'unbalanced' : 'balanced')
+        return args
+      }
+      let pairArgs = buildPairArgs(selectedEngine, selectedEngine === 'apsi' ? 15 : 900)
       if (apsiConfig) {
         pairArgs.push('--config', apsiConfig)
         fs.appendFileSync(logPath, `\n[APSI] query_count=${apsiQueryCount}; using runtime config ${apsiConfig}\n`)
       }
       fs.appendFileSync(logPath, `\n[AUTO-PAIR] ${PYTHON_CMD} ${pairArgs.join(' ')}\n`)
-      const pairResult = await new Promise<{ stdout: string; stderr: string; exitCode: number }>((resolve, reject) => {
-        const child = spawn(PYTHON_CMD, pairArgs, {
+      const runPair = (args: string[]) => new Promise<{ stdout: string; stderr: string; exitCode: number }>((resolve, reject) => {
+        const child = spawn(PYTHON_CMD, args, {
           cwd: PROJECT_ROOT,
           env: getPythonEnv(),
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -531,8 +552,29 @@ export async function executeTask(taskId: string): Promise<void> {
         child.on('close', (code) => resolve({ stdout, stderr, exitCode: code ?? -1 }))
         child.on('error', reject)
       })
+      let pairResult = await runPair(pairArgs)
+      const pairError = pairResult.stderr.slice(-1000) || pairResult.stdout.slice(-1000)
+      if (pairResult.exitCode !== 0 && selectedEngine === 'apsi') {
+        fs.appendFileSync(logPath, `\n[FALLBACK] APSI pair failed (${pairError.slice(-300)}); retrying the same pair with VOLE-PSI.\n`)
+        selectedEngine = 'volepsi'
+        const fallbackPort = await findFreePort()
+        await taskService.updateTask(taskId, {
+          protocol: { port: fallbackPort, fallbackFrom: 'apsi', fallbackReason: pairError.slice(-1000) },
+        })
+        pairArgs = buildPairArgs(selectedEngine, 900, fallbackPort)
+        pairResult = await runPair(pairArgs)
+        if (pairResult.exitCode === 0) {
+          await taskService.updateTask(taskId, {
+            engine: selectedEngine,
+            actualEngine: selectedEngine,
+            recommendationReason: `${recommendationReason}; APSI failed (${pairError.slice(-240)}), transparently fell back to VOLE-PSI`,
+            protocol: { fallbackFrom: 'apsi', fallbackReason: pairError.slice(-1000) },
+          })
+        }
+      }
       if (pairResult.exitCode !== 0) {
-        throw new Error(`Pair PSI run failed (exit ${pairResult.exitCode}): ${pairResult.stderr.slice(-1000) || pairResult.stdout.slice(-1000)}`)
+        const finalError = pairResult.stderr.slice(-1000) || pairResult.stdout.slice(-1000)
+        throw new Error(`Pair PSI run failed (exit ${pairResult.exitCode}): ${finalError}`)
       }
       const receiverOutput = selectedEngine === 'apsi'
         ? path.join(pairDir, 'party_b_apsi_intersection.out')
